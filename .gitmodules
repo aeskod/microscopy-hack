@@ -1,0 +1,6 @@
+[submodule "external/cascade-hunters"]
+	path = external/cascade-hunters
+	url = https://github.com/omniscale-ai/cascade-hunters.git
+[submodule "external/tbg-ipt"]
+	path = external/tbg-ipt
+	url = https://github.com/omniscale-ai/tbg-ipt.git

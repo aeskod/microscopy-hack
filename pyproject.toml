@@ -1,0 +1,19 @@
+[project]
+name = "microscopy-hack"
+version = "0.1.0"
+description = "Cascade Hunters — ML for Microscopy 2026, challenge 2.3"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "cascade-hunters",
+    "huggingface-hub>=1.0",
+    "matplotlib",
+    "numba>=0.68.1",
+    "numpy",
+    "scipy",
+]
+
+[project.optional-dependencies]
+notebooks = ["jupyterlab", "ipykernel"]
+
+[tool.uv.sources]
+cascade-hunters = { path = "external/cascade-hunters", editable = true }
