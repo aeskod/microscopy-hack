@@ -1,0 +1,21 @@
+[
+  {
+    "name": "lmf-forward",
+    "kind": "sweep",
+    "args": ["--start", "0", "--stop", "0.4", "--step", "0.2", "--T", "11.6"],
+    "env": {"IPT_TERMS": "lmf"}
+  },
+  {
+    "name": "lmf-reverse",
+    "kind": "sweep",
+    "args": ["--start", "0.4", "--stop", "0", "--step", "-0.2", "--T", "11.6"],
+    "env": {"IPT_TERMS": "lmf"}
+  },
+  {
+    "name": "default-point",
+    "kind": "point",
+    "nu": 0.2,
+    "args": ["--T", "11.6"],
+    "env": {"IPT_TERMS": "", "IPT_U": 57.95}
+  }
+]

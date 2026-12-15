@@ -14,6 +14,12 @@ dependencies = [
 
 [project.optional-dependencies]
 notebooks = ["jupyterlab", "ipykernel"]
+gpu = [
+    "cupy-cuda12x==14.2.0",
+    "nvidia-cuda-runtime-cu12==12.9.79",
+    "nvidia-cuda-nvrtc-cu12==12.9.86",
+    "nvidia-cufft-cu12==11.4.1.4",
+]
 
 [tool.uv.sources]
 cascade-hunters = { path = "external/cascade-hunters", editable = true }
