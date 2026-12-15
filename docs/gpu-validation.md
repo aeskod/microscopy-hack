@@ -89,12 +89,14 @@
 
 ## Файлы проверки
 
-* [Сводка по режимам](../outputs/gpu_validation/summary.csv), [общие для трёх прямых проходов точки](../outputs/gpu_validation/common.csv) и [интерактивная карта](../outputs/gpu_validation/heatmap.html). HTML открывается локально, все данные встроены.
-* Сравнение с публикацией [по картам](../outputs/gpu_validation/official_maps.csv), [по точкам](../outputs/gpu_validation/official_points.csv) и [только проблемные точки](../outputs/gpu_validation/problems.csv). Поле `ok` учитывает и сходимость, и проверку заполнения. Если решения нет, метрики пустые. Для неудачных попыток с численным результатом ошибки оставлены для диагностики.
-* Сравнение GPU-режимов [по картам](../outputs/gpu_validation/gpu_pairs_maps.csv) и [по точкам](../outputs/gpu_validation/gpu_pairs_points.csv). В каждой паре отклонение μ, n_f и ν считается как второе значение минус первое.
-* [Параметры, узлы и SHA-256](../outputs/gpu_validation/models.csv), [детали всех попыток](../outputs/gpu_validation/grid/), [сводка по ν](../outputs/gpu_validation/by_nu.csv), [предупреждения](../outputs/gpu_validation/mixed_flags.csv) и [их эффективность](../outputs/gpu_validation/mixed_detection.csv). Номер попытки 0 обозначает первый запуск, 1 и 2 — повторные, −1 — заполнение от соседей.
-* [Архивные расчёты](../outputs/gpu_validation/saved/summary.json), [сверка семи пар по NPZ на WSL](../outputs/gpu_validation/direct_from_npz.json), [30 перезапусков с разными допусками](../outputs/gpu_validation/restart.csv).
-* [Опыты с исходным CPU и GPU](../outputs/gpu_validation/starts/README.md), [119 результатов в 32 сценариях](../outputs/gpu_validation/starts/paired/paired.csv), [поиск μ и проверка параллелизма](../outputs/gpu_validation/starts/probe_final/secant_probe.json), [повтор с последовательностью 2002](../outputs/gpu_validation/starts/replay/known_branch.json).
+Пути ниже указаны относительно локального каталога `outputs/gpu_validation/`. Результаты исключены из Git. Команды в разделе «Воспроизведение» позволяют пересчитать сетку и собрать новые отчёты. Для сверки архивных расчётов и опытов со старыми начальными состояниями потребуются сохранённые файлы соответствующих прогонов.
+
+* Сводка по режимам находится в `summary.csv`, общие для трёх прямых проходов точки — в `common.csv`. Интерактивная карта `heatmap.html` открывается локально, все данные встроены.
+* Сравнение с публикацией по картам — `official_maps.csv`, по точкам — `official_points.csv`, только проблемные точки — `problems.csv`. Поле `ok` учитывает и сходимость, и проверку заполнения. Если решения нет, метрики пустые. Для неудачных попыток с численным результатом ошибки оставлены для диагностики.
+* Сравнение GPU-режимов по картам — `gpu_pairs_maps.csv`, по точкам — `gpu_pairs_points.csv`. В каждой паре отклонение μ, n_f и ν считается как второе значение минус первое.
+* Параметры, узлы и SHA-256 находятся в `models.csv`, детали всех попыток — в `grid/`, сводка по ν — в `by_nu.csv`, предупреждения и их эффективность — в `mixed_flags.csv` и `mixed_detection.csv`. Номер попытки 0 обозначает первый запуск, 1 и 2 — повторные, −1 — заполнение от соседей.
+* Архивные расчёты описаны в `saved/summary.json`. Сверка семи пар по NPZ на WSL сохранена в `direct_from_npz.json`, 30 перезапусков с разными допусками — в `restart.csv`.
+* Опыты с исходным CPU и GPU описаны в `starts/README.md`. В `starts/paired/paired.csv` собраны 119 результатов в 32 сценариях. Поиск μ и проверка параллелизма сохранены в `starts/probe_final/secant_probe.json`, повтор с последовательностью 2002 — в `starts/replay/known_branch.json`.
 
 ## Воспроизведение
 
