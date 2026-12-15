@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from scripts.simulate_gpu import check, fill_missing, map_seed, parse_args, solve_with_retries
+from scripts.simulate_gpu import check, fill_missing, forward, map_seed, parse_args, solve_with_retries
 
 
 class OutputTests(unittest.TestCase):
@@ -42,13 +42,59 @@ class OutputTests(unittest.TestCase):
             args = parse_args()
         solver = Mock(side_effect=[
             dict(nu=.2, converged=False, hist=np.array([[0.]*7 + [.001, .01]])),
-            dict(nu=.2, converged=True, hist=np.array([[0.]*7 + [.003, .0001]])),
+            dict(nu=.2, converged=True, sig=-1j, dm=0., Gloc=-.2j, hist=np.array([[0.]*7 + [.003, .0001]])),
         ])
         result = solve_with_retries(solver, args, .2, "previous.npz")
         self.assertTrue(result["converged"])
         self.assertEqual(result["attempt"], 1)
         self.assertEqual([c.kwargs["rng_seed"] for c in solver.call_args_list], [None, 1001])
         self.assertTrue(all(c.kwargs["seed"] == "previous.npz" for c in solver.call_args_list))
+
+    def test_failed_point_does_not_replace_last_valid_seed(self):
+        for mixed in (False, True):
+            with self.subTest(mixed=mixed), tempfile.TemporaryDirectory() as tmp, patch.object(
+                sys, "argv", ["simulate_gpu.py", "sweep", "--dir", str(Path(tmp) / "new"), "--retries", "0"]
+            ), contextlib.redirect_stderr(io.StringIO()):
+                args = parse_args()
+                args.dir.mkdir()
+                paths = {n: args.dir / f"nu_{n:+.2f}.npz" for n in (0., .1, .2)}
+                results = [dict(nu=n, converged=n != .1, sig=-1j, dm=0., Gloc=-.2j,
+                                hist=np.zeros((1, 10))) for n in paths]
+                solver = Mock(side_effect=results)
+                self.assertEqual(forward(solver, args, paths, mixed), [.1])
+                seeds = [call.kwargs["seed"] for call in solver.call_args_list]
+                self.assertIsNone(seeds[0])
+                self.assertEqual(seeds[1:], [results[0] if mixed else paths[0.]] * 2)
+
+    def test_adaptive_retries_reduce_bounds_and_rank_both_residuals(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            sys, "argv", ["simulate_gpu.py", "sweep", "--adaptive", "cpu", "--dir", str(Path(tmp) / "new")]
+        ):
+            args = parse_args()
+        solver = Mock(side_effect=[
+            dict(nu=.2, converged=False, hist=np.array([[0.]*7 + [ds, dd]]))
+            for ds, dd in [(.001, .01), (.006, .0001), (.05, .001)]
+        ])
+        result = solve_with_retries(solver, args, .2, None)
+        self.assertEqual(result["attempt"], 1)
+        self.assertEqual(len({c.kwargs["amix"] for c in solver.call_args_list}), 3)
+        self.assertTrue(all("rng_seed" not in c.kwargs for c in solver.call_args_list))
+
+    def test_adaptive_cli_is_opt_in_and_excludes_other_mixing(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+            base = ["simulate_gpu.py", "point", "1.8", "--out", str(Path(tmp) / "result.npz")]
+            with patch.object(sys, "argv", base):
+                args = parse_args()
+                self.assertIsNone(args.adaptive)
+                self.assertEqual((args.amin, args.amax, args.maxit), (.05, .2, 60))
+            for backend in ("cpu", "cuda"):
+                cmd = base + ["--adaptive", backend]
+                with patch.object(sys, "argv", cmd):
+                    args = parse_args()
+                    self.assertEqual((args.amin, args.amax, args.maxit), (.03, .15, 200))
+                for conflict in (["--mix", ".1"], ["--accelerated"], ["--mixed"], ["--hybrid"]):
+                    with patch.object(sys, "argv", cmd + conflict), self.assertRaises(SystemExit):
+                        parse_args()
 
     def test_map_seed_checks_input_before_solve(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
