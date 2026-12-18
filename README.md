@@ -41,6 +41,14 @@ We ranked the fits for [Wong et al.’s device A](https://doi.org/10.1038/s41586
 
 *An apparent 15 mV jump. Between fillings −1.8 and −1.7, the tallest peak switches from +15 to 0 mV in the low-resolution scan. [Tracking the peaks individually](docs/science/peak_tracks_ru.md) shows that each moves by at most 1 mV. What changes is which peak is taller.*
 
+### What repeated when Wong and Oh measured the same device?
+
+Wong et al. called the chip **device A** (Fig. 1c, about 6 K). Oh et al. called it **device B** (Fig. 1f, 0.20 K). We retrieved [Oh’s original scan](https://doi.org/10.5281/zenodo.5722484) because the challenge dataset omitted that panel. Both scans showed a dip in conductance at zero bias near filling ν = −2.
+
+**The dip repeated, but the rest of the spectrum was a poor match.** We adjusted the gate calibration on part of each map and compared the spectral shapes in three filling ranges left out of the fit. In all three, Oh’s device B resembled a different chip measured by Oh more closely than it resembled Wong’s scan of the same chip.
+
+The dip alone tells us little about the twist angle. The microscope settings differed, and we could not verify that both scans covered the same spot, so we cannot attribute the mismatch to temperature alone. [Full comparison and controls (in Russian)](docs/science/ipt_oh_repeat_independent_ru.md) · [Analysis code](scripts/science_ipt_oh_repeat_independent.py)
+
 ## How reliable is the simulator?
 
 - **Speed and agreement.** Our [CUDA solver](src/ipt_gpu/) ran five selected sweeps in 12.58 s on an NVIDIA A100, about **100× faster** than the original solver on a 14-thread Xeon Gold 6348 (1,256.49 s). At 193 of 202 points where both solvers converged, both spectra agreed within 1% relative L₂ error. At the other nine, at least one spectrum differed by more than 20%.
