@@ -102,7 +102,9 @@ f6c1f27f73a35cf88a36f0526a8d878ce3bd812a3b75face355196c60bd0cbb3
 
 ## Interactive lab
 
-[Explore all 60 maps and the Wong A experiment in your browser](https://aeskod.github.io/microscopy-hack/index.html). No installation is required. The online lab uses precomputed rankings and fits. You can also [build a single offline HTML file](lab/README.md#статическая-версия).
+[Explore all 60 maps and the Wong A experiment in your browser](https://aeskod.github.io/microscopy-hack/index.html). You can also [download the offline lab](https://aeskod.github.io/microscopy-hack/Cascade-Hunters-12bit.zip), unzip it and open the HTML file in a browser.
+
+Both demos use 12-bit synthetic templates. The model and residual columns in `_12bit.csv` exports are approximate. Rankings, scores, input measurements and Wong A fits retain their original precision. For full-precision exports, run the local server or [build the lossless HTML](lab/README.md#статическая-версия).
 
 ### Run the Python server locally
 

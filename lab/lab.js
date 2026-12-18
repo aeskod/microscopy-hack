@@ -114,7 +114,12 @@ function describeFit() {
   $("region").textContent = `The nine boxed columns account for ${share}% of the squared error. Outside the box, ${fmt(winner.theta,2)}° has the lower RMSE with both fits held fixed.`;
 }
 
+function approximate() {
+  return !real && document.body.dataset.precision === "12bit";
+}
+
 function render() {
+  $("save").textContent = approximate() ? "Export 12-bit CSV" : "Export CSV";
   const selected = real ? model : model[method];
   difference = data.observed.map((row,y) => row.map((v,x) => v-selected[y][x]));
   const rank = real ? current.rank : current[method].rank;
@@ -234,7 +239,7 @@ function saveCSV() {
   }));
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([rows.join("\r\n")],{type:"text/csv"}));
-  link.download = prefix.slice(0,3).join("_")+".csv";
+  link.download = prefix.slice(0,3).join("_") + (approximate() ? "_12bit.csv" : ".csv");
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href),1000);
 }
