@@ -1,119 +1,108 @@
-# Cascade Hunters · ML for Microscopy 2026
+# Cascade Hunters · Measuring the twist in bilayer graphene
 
-**Задача 2.3.** Можно ли по карте спектров понять, как устроен образец скрученного двухслойного графена? Мы ищем три параметра — угол поворота слоёв θ, диэлектрическую проницаемость ε и отношение амплитуд туннелирования w₀/w₁.
+[ML for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/) · [Challenge 2.3](https://omniscale-ai.github.io/cascade-hunters/) · Nikita Sevriukov, Artyom Sokolov and Artem Skorobogatov
 
-В конкурсной части мы выбираем одну из 86 известных карт, учитывая искажения измерения. На реальном образце проверяем, насколько хорошо теория описывает измерения и можно ли отличить близкие варианты друг от друга.
+**[Two-page report](docs/submission/Cascade-Hunters.pdf)** · [Reproduce the predictions](#reproduce-the-predictions) · [Interactive lab](#interactive-lab) · [Русская документация](README.ru.md)
 
-**[План и ближайшие задачи](ROADMAP.md) · [Как внести изменения](CONTRIBUTING.md) · [Инструкции для ИИ-агентов](AGENTS.md)**
+**Can we measure the angle between two graphene sheets from a tunnelling spectrum?** A shift in voltage calibration can mimic a change in twist angle. Our method, **Probe**, accounts for that shift. It recovered all three material parameters on **60 of 60 simulated development maps**, up from 43 with the organizers’ baseline. On real graphene, two angles fit almost equally well.
 
-**[Доска Никиты](docs/nikita_ru.md)** — два подхода после FFT, три выхода сети и расчёт ошибки. Как собрать тензор из тока и проводимости и выбрать размер батча.
+![Simulated conductance map, aligned template and a voltage slice showing the fitted peak overlapping the input.](docs/submission/calibration.png)
 
-## Что уже получилось
+*On map `pe_2659`, calibration moved the correct template (1.02°, 8, 0.8) from 18th place to first. At a gate voltage of +19 V, the predicted peak moved from −7.8 mV to −23 mV, exactly where it appears in the input.*
 
-Состояние на 18 декабря 2026 года.
+## How Probe finds a match
 
-**[Конкурсное решение](docs/matching.md#зафиксированное-конкурсное-решение)** — гибрид «5 из 6» с уточнением калибровки при ничьей 3 против 3. На 480 000 картах из двух последних серий 14 неточных троек, все в допуске. [Комплект с шестью весами](docs/hybrid_bundle_ru.md) проверили в чистом окружении на CPU. Получили 60/60 на dev и побайтно тот же CSV на 240 test. Заявку не отправляли.
+As electrons enter the sample, bright ridges in the conductance map repeatedly shift and restart. These patterns are called **cascades**. Each of the organizers’ 86 simulated maps corresponds to a twist angle θ, a dielectric constant ε and a ratio of tunnelling amplitudes w₀/w₁.
 
-**[Неизвестные искажения](docs/hybrid_stress_ru.md)** проверили на 602 картах. При дополнительной нелинейной ошибке затвора до 2,5 В за допуск вышли 12 из 86 ответов. В пяти случаях оба лидера Probe уже были за допуском.
+[Probe](src/cascade_matcher/physical.py) fits the gate calibration, bias shift and spectral broadening separately for each template, then ranks the templates by cosine similarity. Allowing the bias shift to vary with electron filling raised exact matches from 51 to 60 compared with a constant shift.
 
-**[Между узлами сетки](docs/matching_offgrid_ru.md)** на 228 картах исключённых систем интерполяция по ребру снизила среднюю абсолютную ошибку θ с 0,01974° до 0,00713°, а ε с 0,26316 до 0,07616. В отдельном расчёте при w₀/w₁ = 0,85 метод выбрал ребро с правильными θ и ε лишь на 2 из 30 измерений. Этот эксперимент отделён от конкурса.
+| Public development set | All three parameters correct | Within tolerance | Weighted score |
+| :--- | ---: | ---: | ---: |
+| Organizers’ baseline | 43/60 | 51/60 | 83.33/100 |
+| **Probe** | **60/60** | **60/60** | **100/100** |
 
-**[Проверка трёх кандидатов в конкурсах 2001–3000](docs/matching.md#проверка-трёх-кандидатов-на-1-000-новых-конкурсах)**. Для точных ответов сохраняем гибрид «5 из 6» с уточнением при ничьей. Он дал 3 ошибки на 240 000 картах, экспериментальный режим `--top3` — 32. Оба набрали 100 баллов во всех 1 000 симуляциях.
+The challenge allows errors of up to 0.02° in θ and 1 in ε, with w₀/w₁ unchanged. Hard cases carry three times the weight of easy ones. **The official score on the 240 hidden test maps is unknown.**
 
-**[Ещё 1 000 независимых симуляций](docs/matching.md#независимая-проверка-на-1-000-новых-конкурсах)** дали 239 989 точных троек из 240 000. Все 11 ошибок угла на 0,02° уложились в допуск. Гибрид получил 100 баллов во всех 1 000 конкурсах. Уточнение при 22 ничьих оставило ответы без изменений.
+### How the hybrid matcher decides
 
-**[Гибрид «5 из 6»](docs/matching.md#гибрид-5-из-6)** точно восстановил все 120 000 троек в 500 новых симуляциях. Исправил 43 ошибки `probe`, каждая из которых уже укладывалась в конкурсный допуск. На открытой выборке у обоих 60/60. На скрытых картах оба метода дали один и тот же CSV, официальный результат неизвестен.
+Probe aligns the conductance maps. In parallel, [six neural networks](scripts/hybrid_infer.py) look for patterns in the Fourier spectrum, including the spacing between ridges. Three choose a template directly. The other three estimate the parameters and vote for the nearest template. The [hybrid](scripts/match_hybrid.py) uses these votes to decide between Probe’s top two candidates.
 
-[Единственная ошибка первой серии](docs/matching.md#ничья-в-конкурсе-274) возникла из-за калибровки затвора при −17 В. Флаг `--refine-ties` уточняет калибровку при голосовании 3 против 3. На обеих сериях он исправил эту ошибку и сохранил остальные ответы.
+![Probe ranks 86 templates. Five or six votes for the runner-up promote it. A 3–3 split between the top two triggers a finer gate fit. Otherwise Probe’s first choice wins.](docs/submission/hybrid-flow.svg)
 
-| Направление | Результат | Что ещё нужно проверить |
-| --- | --- | --- |
-| [Конкурсный алгоритм](docs/matching.md) | На новой открытой выборке метод `probe` дал 60 точных ответов из 60. По метрике конкурса получили **100 из 100** против 83,33 у базового метода. | Новый CSV для 240 скрытых примеров прошёл проверку формата и идентификаторов. Отправка и официальный балл пока не подтверждены. |
-| [Измерения Wong](docs/science/first_experiment_ru.md) | В исследованной области карты `low` устройства A углы 1,06° и 1,08° дают почти одинаковую ошибку. Лучший вариант объясняет лишь 5,45% вариации сигнала в этой области. | Разобраться, какие особенности спектра модель воспроизводит и где параметры остаются неоднозначными. |
-| [Проверка GPU-симулятора](docs/gpu-validation.md) | В режиме `mixed` в **3 307 из 3 444 расчётных точек (96%)** отклонение от эталона не превышало 5% по обоим спектрам. Для зачёта всей карты требовалось, чтобы этот порог соблюдался в каждой точке, а общая ошибка по каждому спектру не превышала 1%. Все условия выполнили **11 из 86 карт**. | Проверить устойчивость расчётов к выбору начальных условий. |
+**Why refit a tie?** On [one simulated map](tests/test_match_ties.py), Probe ranked 1.08° ahead of the true 1.06°. The networks split 3–3. A finer search over gate calibration reversed the ranking and recovered 1.06°.
 
-**Что это значит для конкурса.** Для подбора параметров мы используем **все 86 исходных карт организаторов**. Расхождения важны, когда мы сами рассчитываем новые карты на GPU.
+Across [two runs totalling 480,000 synthetic maps](docs/matching.md), the hybrid missed 14 exact matches. All 14 stayed within tolerance. These simulations used the same 86 templates as the matcher. In a [separate stress test](docs/hybrid_stress_ru.md), adding a nonlinear gate error of up to 2.5 V pushed **12 of 86** predictions outside tolerance.
 
-**[Сравнение каналов и FFT](docs/matching.md#сравнение-каналов-и-fft).** По одной проводимости, по одному току и по обоим каналам получили одинаковый результат — 60/60 точных ответов на dev и 240/240 на новой синтетике. Двумерный фильтр FFT не изменил ни одного ответа и добавил около 17% времени. Поэтому в гибриде первый этап использует `probe` по dI/dV.
+## What changes on real graphene?
 
-**[Независимая проверка физики CPU и CUDA](docs/science/ipt_validity_ru.md).** Одна из причин расхождения карт — слишком крупный шаг по энергии, при котором в уравнении заряда появляются ложные корни. Общая для обеих программ интерполяция IPT может давать физически невозможные вероятности пар даже при точном решении. Для двух примесей это [доказано по всем корням](docs/science/ipt_global_ru.md). Для сравнения с измерениями подготовлены независимый решатель CT-HYB, проверки на опубликованных данных и [сценарий воспроизведения](scripts/science_ipt_study.sh). [Указатель исследования](docs/science/ipt_index_ru.md) ведёт к доказательствам, реестру выводов и текущему состоянию.
+We ranked the fits for [Wong et al.’s device A](https://doi.org/10.1038/s41586-020-2339-0) before checking the published angle. On the low-resolution scan, the best fit **(1.08°, 10, 0.7)** explained just **5.45%** of the conductance variance across 67 fillings and 73 bias values from −36 to +36 mV. The reported angle of 1.06° came second by just 0.004 nS in root mean square error. These spectra leave the three parameters poorly constrained.
 
-Для первого запуска достаточно CPU. Если вы хотите сразу посмотреть результаты, начните с [таблиц сравнения методов](docs/matching.md) или [разбора реального измерения](docs/science/first_experiment_ru.md). В [каталоге данных](docs/science/data_sources_ru.md) описаны все семь экспериментальных наборов.
+![Two scans of Wong device A at adjacent fillings. The tallest peak switches in the low-resolution scan, while the fit errors at 1.06 and 1.08 degrees nearly coincide.](docs/submission/wong-peaks.png)
 
-## Установка
+*An apparent 15 mV jump. Between fillings −1.8 and −1.7, the tallest peak switches from +15 to 0 mV in the low-resolution scan. [Tracking the peaks individually](docs/science/peak_tracks_ru.md) shows that each moves by at most 1 mV. What changes is which peak is taller.*
 
-Понадобятся Git, доступ к приватному репозиторию и [uv](https://docs.astral.sh/uv/). Проверено с uv 0.13.15 и Python 3.12.16 на macOS с Apple Silicon. Версия Python указана в `.python-version`, зависимости зафиксированы в `uv.lock`.
+## How reliable is the simulator?
+
+- **Speed and agreement.** Our [CUDA solver](src/ipt_gpu/) ran five selected sweeps in 12.58 s on an NVIDIA A100, about **100× faster** than the original solver on a 14-thread Xeon Gold 6348 (1,256.49 s). At 193 of 202 points where both solvers converged, both spectra agreed within 1% relative L₂ error. At the other nine, at least one spectrum differed by more than 20%.
+- **Physical consistency.** For [two finite impurity models](docs/science/ipt_global_ru.md), we showed that every solution of the iterated perturbation theory (IPT) equations violates a physical bound on electron pair occupancy. The proof is specific to those models.
+- **Independent benchmark.** Against [published quantum Monte Carlo results](https://zenodo.org/records/13378388) at 39 nominal fillings, our [CT-HYB solver](src/cascade_science/cthyb.py) reduced the root mean square error in chemical potential μc from 6.54 meV with IPT to 0.263 meV on the same lattice. [Benchmark details](docs/science/ipt_observations_ru.md)
+
+## Reproduce the predictions
+
+You need Git, [uv](https://docs.astral.sh/uv/) and a CPU. The project pins Python 3.12.16 and downloads about 300 MB of data. Run these commands in Bash or zsh from the repository root.
 
 ```sh
-git clone --recurse-submodules https://github.com/aeskod/microscopy-hack.git
-cd microscopy-hack
-uv sync --locked --extra notebooks
-uv run --locked --extra notebooks python scripts/download_data.py
+git submodule update --init --recursive
+uv sync --locked
+uv run --locked python scripts/download_data.py
 export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters-1f0c22f"
-uv run --locked --extra notebooks python scripts/check_setup.py
+uv run --locked python scripts/check_setup.py
 ```
 
-Если проект уже склонирован, перед установкой выполните `git submodule update --init --recursive`. Для работы без JupyterLab можно убрать `--extra notebooks` из всех команд. При обрыве загрузки повторите команду скачивания. Если Xet недоступен, задайте `HF_HUB_DISABLE_XET=1`.
-
-**Если скачивали данные до обновления от 15 декабря 2026 года**, повторите команды начиная с `uv sync` и обновите переменную окружения в терминале и настройках IDE. [Организаторы заменили dev и test](https://github.com/omniscale-ai/cascade-hunters/commit/3d9ec64ba186ed3a4d7840c0802b843ca6c8342d). Загрузчик пишет в отдельную папку `data/cascade-hunters-1f0c22f` независимо от переменной окружения. Старую папку `data/cascade-hunters` можно оставить. [Создайте CSV заново](docs/matching.md#команды), даже если старый файл прошёл проверку на старом снимке.
-
-`check_setup.py` без сети сверяет контрольную сумму содержимого снимка и проверяет структуру данных. Ожидаются 86 расчётных карт IPT, 60 примеров с ответами, 240 тестовых примеров и 20 панелей из семи экспериментальных наборов. Скрипт также проверяет импорт Numba и запуск справки симулятора.
-
-## Первый результат на CPU
-
-Из корня проекта запустите сравнение на открытой выборке с известными ответами. Скрипт выводит сводку в терминал и сохраняет подробный отчёт в `outputs/matching/quick_dev.json`. При повторном запуске файл обновится.
+Compare both methods on the public development set, then generate and validate the test CSV.
 
 ```sh
-uv run --locked --extra notebooks python scripts/match_benchmark.py --split dev --method baseline --method probe --progress-every 10 --output outputs/matching/quick_dev.json
+mkdir -p outputs
+out=$(mktemp -d outputs/predictions.XXXXXXXX)
+uv run --locked python scripts/match_benchmark.py --split dev \
+  --method baseline --method probe --output "$out/dev.json"
+uv run --locked python scripts/match_submit.py --method probe \
+  --output "$out/submission.csv" --progress-every 40
+uv run --locked python scripts/match_submit.py --validate-only --output "$out/submission.csv"
 ```
 
-Ожидаемый итог для `probe` — `60 exact, 60 near of 60, 100.00 weighted`. Балл зависит от числа попаданий в допуск. У сложных примеров вес выше. Скрытые ответы здесь не используются.
+Expect **60 exact Probe matches** and **240 validated test IDs**. The scripts only write local files. We omit optional uncertainty columns because we have no calibrated uncertainty estimates.
 
-## Работа с данными
+**Why do these commands run Probe alone?** The hybrid changed none of Probe’s 240 predictions on this dataset. The CPU commands above reproduce the frozen CSV byte for byte. Replaying the [six-network experiment](scripts/match_frozen.py) separately requires PyTorch and six trained checkpoints that are outside this repository.
 
-В новом терминале из корня проекта активируйте окружение и укажите путь к данным. Команды для macOS и Linux приведены ниже.
+<details>
+<summary>Verify the CSV checksum</summary>
+
+On macOS with Apple Silicon, `shasum -a 256 "$out/submission.csv"` returned
+
+```text
+f6c1f27f73a35cf88a36f0526a8d878ce3bd812a3b75face355196c60bd0cbb3
+```
+
+</details>
+
+## Interactive lab
+
+After setup, run `uv run --locked python scripts/lab.py` and open the local address it prints. On map `pe_2659`, select **Baseline** and click **Best match**. Click **Show source**, then switch to **Probe** to see the correct template move from 18th to first. Drag the vertical line to inspect the spectrum at any gate voltage.
+
+To enable **Wong A experiment**, generate the fits in the lab’s default directory before starting the server. This step also writes the rankings, plots and fit summary to `outputs/science/`.
 
 ```sh
-source .venv/bin/activate
-export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters-1f0c22f"
-python scripts/check_setup.py
+uv run --locked python scripts/science_wong.py --output outputs/science \
+  --sobol-power 9 --seed 20261215 --draws 128
 ```
 
-В PowerShell используйте `.venv\Scripts\Activate.ps1` и `$env:CASCADE_HUNTERS_DATA = "$PWD\data\cascade-hunters-1f0c22f"`. Переменная направляет библиотеку на локальный снимок. Без неё библиотека может скачать последнюю версию данных.
+## Project history and credits
 
-Если вы установили дополнение `notebooks`, запустите `jupyter lab`. Примеры организаторов находятся в `external/cascade-hunters/notebooks/`. Для собственных экспериментов копируйте нужный блокнот в папку `notebooks/` в корне проекта. Установочные ячейки для Colab пропускайте. Для симулятора используйте локальный подмодуль вместо команды клонирования в блокноте `03_run_the_solver`.
+Before the hackathon launch we set up the project, built the first Probe matcher and CUDA simulator, tested the simulator and ran an initial analysis of Wong’s spectra. During the event we verified the revised dataset, developed and evaluated the hybrid, tested new distortions, tracked individual peaks and investigated the simulator’s physical limits.
 
-Для [ноутбука Wong](notebooks/science_wong.ipynb) сначала выполните `python scripts/science_wong.py` с заданной переменной `CASCADE_HUNTERS_DATA`. Ноутбук читает результаты из `outputs/science/`. Этот расчёт можно пропустить, если вы работаете только с конкурсными примерами.
+We used the organizers’ [Cascade Hunters library and scoring code](https://github.com/omniscale-ai/cascade-hunters), [tbg-ipt solver](https://github.com/omniscale-ai/tbg-ipt) and [pinned dataset](https://huggingface.co/datasets/omniscale-ai/cascade-hunters/tree/1f0c22f34ede1c57dea3ca6ab28fa1e456cfeefc). The model follows [Rai, Crippa et al.](https://doi.org/10.1103/PhysRevX.14.031045) and [Călugăru et al.](https://arxiv.org/abs/2303.03429). L. Crippa supplied the challenge’s quantum Monte Carlo reference data.
 
-## Проверка физического симулятора на CPU
+The figures show normalized and aligned simulated maps and resampled spectra from [Wong et al., Fig. 1c](https://doi.org/10.5281/zenodo.3653524). The Wong data, IPT templates and simulated maps are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Other datasets retain their own terms. We do not redistribute the Xiao or Yu data.
 
-В активированном окружении запустите расчёт на небольшой сетке. При первом запуске Numba скомпилирует вычислительное ядро.
-
-```sh
-python external/tbg-ipt/src/dmft_ipt.py 0 --sample_len 2 --dw 1.0 --maxit 200 --out outputs/setup-check.npz
-```
-
-Проверьте, что последняя строка заканчивается на `converged` без `NOT`. Эти настройки предназначены для проверки установки.
-
-Для исследования сходимости используйте [адаптивное смешивание на CPU или CUDA FP64](docs/adaptive-mixing.md). На контрольной карте при ν = 1,8 даже после повторной проверки невязок спектр сильно зависит от старта. Исходные 86 карт остаются основой конкурсного подбора.
-
-## Симуляция на NVIDIA GPU
-
-На Linux или в WSL2 установите окружение командой `uv sync --locked --extra gpu`. Запуск одной точки, серии, пакета заданий на нескольких GPU и проверка точности описаны в [инструкции для GPU](docs/gpu.md). Там же приведены замеры на RTX 4080 Laptop.
-
-## Источники и файлы
-
-| Путь | Содержимое |
-| --- | --- |
-| `external/cascade-hunters/` | [Официальная библиотека, оценка и примеры](https://github.com/omniscale-ai/cascade-hunters) |
-| `external/tbg-ipt/` | [Физический симулятор](https://github.com/omniscale-ai/tbg-ipt) |
-| `data/cascade-hunters-1f0c22f/` | [Снимок Hugging Face](https://huggingface.co/datasets/omniscale-ai/cascade-hunters/tree/1f0c22f34ede1c57dea3ca6ab28fa1e456cfeefc), около 299 МБ |
-| [src/cascade_matcher/](src/cascade_matcher/) | Подбор параметров для конкурсных карт |
-| [src/cascade_science/](src/cascade_science/) | Сравнение с реальными измерениями и проверка устойчивости выводов |
-| [src/ipt_gpu/](src/ipt_gpu/) | Симулятор на CUDA |
-| [tests/](tests/) | Тесты по направлениям |
-| `notebooks/` | Собственные исследовательские блокноты |
-| [scripts/](scripts/) | Загрузка данных, расчёты, проверка качества и подготовка CSV |
-| `outputs/` | Локальные результаты расчётов |
-
-Git хранит версии обоих подмодулей. Данные, окружение и результаты расчётов исключены из Git. Условия использования и ссылки для цитирования приведены в `data/cascade-hunters-1f0c22f/README.md` и в описаниях отдельных наборов. Файлы Xiao и Yu предоставлены участникам хакатона. Для передачи этих данных другим людям требуется разрешение авторов.
+[Russian setup guide](README.ru.md#установка) · [Research notes](docs/science/ipt_index_ru.md) · [Contributing](CONTRIBUTING.md)

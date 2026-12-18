@@ -149,7 +149,7 @@ $$
 
 Рабочий каталог на WSL — `/home/thinker-ubuntu/microscopy-hack-gpu/outputs/physics.AzFp65Nj`. Исходная команда в нём была `python scripts/science_ipt_temperature.py outputs/temperature_full --stock outputs/stock_serial`. У исходного `control` использован `outputs/replay/control`, остальные пять проходов взяты из `outputs/stock_serial/replay`. Дополнительные прогоны штатных решателей выполнялись с `OMP_THREAD_LIMIT=1 NUMBA_THREADING_LAYER=omp NUMBA_NUM_THREADS=8`.
 
-Для нового запуска из корня проекта в WSL нужны [окружение и снимок данных](../../README.md#установка), CUDA и свободное имя в `outputs/`. [Сценарий](../../scripts/science_ipt_study.sh) складывает все шесть проходов в один каталог `replay`, поэтому параметр `--stock` здесь не нужен. Этапы `axes`, `impurity` и `ct` также выполняют контрольные расчёты других разделов. Для повторения отбора из 86 карт можно дополнительно запустить этап `atlas`.
+Для нового запуска из корня проекта в WSL нужны [окружение и снимок данных](../../README.ru.md#установка), CUDA и свободное имя в `outputs/`. [Сценарий](../../scripts/science_ipt_study.sh) складывает все шесть проходов в один каталог `replay`, поэтому параметр `--stock` здесь не нужен. Этапы `axes`, `impurity` и `ct` также выполняют контрольные расчёты других разделов. Для повторения отбора из 86 карт можно дополнительно запустить этап `atlas`.
 
 ```sh
 uv sync --locked --extra gpu
