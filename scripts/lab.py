@@ -13,6 +13,7 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/lab.css": ("lab.css", "text/css"),
     "/lab.js": ("lab.js", "text/javascript"),
+    "/request.js": ("request.js", "text/javascript"),
     "/plots.js": ("plots.js", "text/javascript"),
 }
 

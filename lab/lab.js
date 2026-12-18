@@ -1,3 +1,4 @@
+import {request} from "./request.js";
 import {createMap, drawCut, drawPair, fmt, signed} from "./plots.js";
 
 const $ = id => document.getElementById(id);
@@ -11,12 +12,6 @@ const methods = {baseline:"Baseline", probe:"Probe"};
 const cache = new Map();
 let data, current, coordinates, column, model, difference;
 let method = "probe", real = false, requestId = 0;
-
-async function request(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw Error(response.status);
-  return response.json();
-}
 
 function position() {
   return real ? -1.8 : $("sample").value === "pe_2659" ? 19 : 0;
@@ -166,7 +161,7 @@ async function load(experiment) {
   $("workspace").hidden = true;
   $("status").hidden = false;
   $("retry").hidden = true;
-  $("status").firstElementChild.textContent = real ? "Loading Wong A fits…" : "Ranking 86 IPT templates…";
+  $("status").firstElementChild.textContent = real ? "Loading Wong A fits…" : "Loading 86 IPT template rankings…";
   $("save").disabled = true;
   try {
     const select = $("sample");
@@ -199,8 +194,8 @@ async function load(experiment) {
     if (id !== requestId) return;
     console.error(error);
     $("status").firstElementChild.textContent = real ?
-      "Wong A unavailable. Check the saved fits and ranking in outputs/science." :
-      "Could not load the dev map. Check the local server and snapshot 1f0c22f.";
+      "Wong A unavailable. Could not load the saved fits." :
+      "Could not load the dev map. Check the connection and try again.";
     $("retry").hidden = false;
   }
 }

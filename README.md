@@ -2,7 +2,7 @@
 
 [ML for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/) · [Challenge 2.3](https://omniscale-ai.github.io/cascade-hunters/) · Nikita Sevriukov, Artyom Sokolov and Artem Skorobogatov
 
-**[Two-page report](docs/submission/Cascade-Hunters.pdf)** · [Reproduce the predictions](#reproduce-the-predictions) · [Interactive lab](#interactive-lab) · [Русская документация](README.ru.md)
+**[Two-page report](docs/submission/Cascade-Hunters.pdf)** · [Reproduce the predictions](#reproduce-the-predictions) · **[Open the interactive lab](https://aeskod.github.io/microscopy-hack/index.html)** · [Русская документация](README.ru.md)
 
 **Can we measure the angle between two graphene sheets from a tunnelling spectrum?** A shift in voltage calibration can mimic a change in twist angle. Our method, **Probe**, accounts for that shift. It recovered all three material parameters on **60 of 60 simulated development maps**, up from 43 with the organizers’ baseline. On real graphene, two angles fit almost equally well.
 
@@ -87,6 +87,10 @@ f6c1f27f73a35cf88a36f0526a8d878ce3bd812a3b75face355196c60bd0cbb3
 </details>
 
 ## Interactive lab
+
+[Explore all 60 maps and the Wong A experiment in your browser](https://aeskod.github.io/microscopy-hack/index.html). No installation is required. The online lab uses precomputed rankings and fits. You can also [build a single offline HTML file](lab/README.md#статическая-версия).
+
+### Run the Python server locally
 
 After setup, run `uv run --locked python scripts/lab.py` and open the local address it prints. On map `pe_2659`, select **Baseline** and click **Best match**. Click **Show source**, then switch to **Probe** to see the correct template move from 18th to first. Drag the vertical line to inspect the spectrum at any gate voltage.
 
