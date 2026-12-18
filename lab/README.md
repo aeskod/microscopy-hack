@@ -2,7 +2,7 @@
 
 ## Запуск
 
-После [установки и загрузки снимка](../README.md#установка) выполните из корня проекта в macOS, Linux или WSL2
+После [установки и загрузки снимка](../README.ru.md#установка) выполните из корня проекта в macOS, Linux или WSL2
 
 ```sh
 export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters-1f0c22f"

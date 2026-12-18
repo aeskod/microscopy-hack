@@ -105,7 +105,7 @@
 
 ## Источники и код
 
-Исходные модели, μ, $n_f$, $Σ$, $A_f$ и $A_c$ взяты из 86 файлов `theory/ipt/*.npz` [снимка организаторов](../../README.md#источники-и-файлы). Проходы получены драйверами [CPU](../../scripts/science_ipt_cpu_atlas.py), [CUDA](../../scripts/science_ipt_cuda_atlas.py) и [hybrid](../../scripts/science_ipt_sampling.py). Для проверок решётки использована [независимая сумма по импульсам](../../src/cascade_science/thf_reference.py), для повторного расчёта примеси — [закреплённый ipt.py](../../external/tbg-ipt/src/ipt.py). Подробности исходных проверок даны в [разборе численных алгоритмов](ipt_numerics_ru.md).
+Исходные модели, μ, $n_f$, $Σ$, $A_f$ и $A_c$ взяты из 86 файлов `theory/ipt/*.npz` [снимка организаторов](../../README.ru.md#источники-и-файлы). Проходы получены драйверами [CPU](../../scripts/science_ipt_cpu_atlas.py), [CUDA](../../scripts/science_ipt_cuda_atlas.py) и [hybrid](../../scripts/science_ipt_sampling.py). Для проверок решётки использована [независимая сумма по импульсам](../../src/cascade_science/thf_reference.py), для повторного расчёта примеси — [закреплённый ipt.py](../../external/tbg-ipt/src/ipt.py). Подробности исходных проверок даны в [разборе численных алгоритмов](ipt_numerics_ru.md).
 
 ## Команды воспроизведения
 
