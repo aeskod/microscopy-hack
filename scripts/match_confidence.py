@@ -6,6 +6,11 @@ from math import ceil, sqrt
 import os
 from pathlib import Path
 
+if __package__:
+    from .download_data import DATA
+else:
+    from download_data import DATA
+
 
 def _load(paths, method):
     benchmarks = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
@@ -50,10 +55,9 @@ def main(argv=None):
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.output:
-        local_data = Path(__file__).resolve().parents[1] / "data" / "cascade-hunters"
-        data_dir = Path(os.environ.get("CASCADE_HUNTERS_DATA", local_data)).expanduser().resolve()
+        data_dir = Path(os.environ.get("CASCADE_HUNTERS_DATA", DATA)).expanduser().resolve()
         output = args.output.expanduser().resolve()
-        if output.is_relative_to(data_dir) or output.is_relative_to(local_data.resolve()):
+        if output.is_relative_to(data_dir) or output.is_relative_to(DATA.resolve()):
             parser.error("write the confidence report outside the Cascade Hunters dataset")
         if output in {path.expanduser().resolve() for path in [*args.tuning, args.held_out]}:
             parser.error("write the confidence report to a separate file")

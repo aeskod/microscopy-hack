@@ -9,6 +9,11 @@ import os
 
 import numpy as np
 
+if __package__:
+    from .download_data import DATA
+else:
+    from download_data import DATA
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MAP = "theory/ipt/th1.06_xi10_eps6.npz"
@@ -329,7 +334,7 @@ def audit(root, reference_file, output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path,
-                        default=Path(os.getenv("CASCADE_HUNTERS_DATA", ROOT / "data/cascade-hunters")) / MAP)
+                        default=Path(os.getenv("CASCADE_HUNTERS_DATA", DATA)) / MAP)
     parser.add_argument("--output", type=Path, default=ROOT / "outputs/gpu_validation/saved")
     args = parser.parse_args(argv)
     return audit(ROOT, args.reference, args.output)

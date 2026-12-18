@@ -56,12 +56,16 @@ def filling_at_gate(gate, offset, scale, quadratic):
     return 2 * delta / (linear + np.sqrt(linear**2 + 4 * quadratic * delta))
 
 
-def _gate_hypotheses(gate, support, allow_quadratic):
+def _gate_hypotheses(gate, support, allow_quadratic, *, refine=False):
     # The last observed gate is within one sampling interval of the
     # theoretical endpoint. Off-grid hypotheses outside the physical range
     # are discarded with slack for quantization of the search parameters.
     fractions = (0, .25, .5, .75, .999)
     q_values = QUADRATICS if allow_quadratic else [0.]
+    if refine:
+        fractions = np.r_[np.arange(20) / 20, .999]
+        if allow_quadratic:
+            q_values = np.arange(-26, 27) / 200
     left, right, quadratic = np.array(list(product(fractions, fractions, q_values))).T
     lo = gate[0] - left
     hi = gate[-1] + right
@@ -138,13 +142,48 @@ class PhysicalSearch:
     def observation(self, sample, use_current):
         if use_current:
             current = np.asarray(sample["current"], dtype=float)
-            if current.shape != sample["didv"].shape or not np.isfinite(current).all():
-                raise ValueError("current must match didv and be finite")
             midpoints = (self.bias[1:] + self.bias[:-1]) / 2
             observed = np.diff(current, axis=0)[np.abs(midpoints) <= EMAX].T
             return _normalize_columns(observed, self.bias[1] - self.bias[0], 1.5)
         observed = prep(sample["didv"], self.bias).T
         return observed - observed.mean(axis=-1, keepdims=True)
+
+    def aligned_template(self, index, gate, calibration, use_current):
+        """Recover the fitted (gate, bias) map for a probe/current candidate."""
+        fit = calibration
+        filling = filling_at_gate(gate, fit.gate_offset, fit.gate_scale, fit.gate_quadratic)
+        columns = _nearest(self.cascades[index].nu, filling)
+        shifts = np.rint((fit.bias_offset + fit.tip_slope * filling) / SHIFT_STEP).astype(int)
+        shifts = np.clip(shifts + SHIFT_MAX, 0, 2 * SHIFT_MAX)
+        matrix, power = self._bank(fit.energy_resolution, use_current, SHIFT_MAX)
+        bank = matrix.T.reshape(*power.shape, -1)
+        return bank[index, columns, shifts]
+
+    def refine_tie(self, sample, pair, votes):
+        """Refit the top two only for a 3–3 split, preserving order on equal scores."""
+        first, second = pair
+        if len(votes) != 6 or first.name == second.name:
+            raise ValueError("Expected six theory names and two different candidates")
+        if not all(sum(v == c.name for v in votes) == 3 for c in pair):
+            return None
+        return tuple(self.refine_gate(sample, c) for c in pair)
+
+    def refine_gate(self, sample, candidate):
+        """Refit only the gate grid, keeping this Probe candidate's energy fit."""
+        index = self.matcher.names.index(candidate.name)
+        gate = np.asarray(sample["gate"], dtype=float)
+        params, filling = _gate_hypotheses(gate, self.supports[index], True, refine=True)
+        fit = candidate.calibration
+        results = self._search_bank(
+            self.observation(sample, False), [(np.array([index]), params, filling)],
+            fit.energy_resolution, [(fit.bias_offset, fit.tip_slope)], False, SHIFT_MAX,
+        )
+        score, (offset, scale, quadratic), _, _ = results[index]
+        if score <= candidate.score:
+            return candidate
+        updated = replace(fit, gate_offset=float(offset), gate_scale=float(scale),
+                          gate_quadratic=float(quadratic))
+        return replace(candidate, score=float(score), calibration=updated)
 
     def _search_bank(self, observed, group_hypotheses, warmth, energy_pairs, use_current, shift_max):
         template_matrix, power = self._bank(warmth, use_current, shift_max)

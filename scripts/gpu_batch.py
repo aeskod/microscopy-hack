@@ -71,7 +71,8 @@ def job_options(value, kind):
         raise ValueError("args must be a list of strings")
     tokens = iter(value)
     for token in tokens:
-        if token in {"--mixed", "--hybrid", "--accelerated"} or (kind == "sweep" and token in {"--fill", "--parallel"}):
+        if token in {"--mixed", "--hybrid", "--accelerated", "--guarded"} or (
+                kind == "sweep" and token in {"--fill", "--parallel"}):
             continue
         option, inline, _ = token.partition("=")
         if option not in OPTIONS[kind]:

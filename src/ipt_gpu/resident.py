@@ -30,16 +30,20 @@ _TRIALS = 6
 
 
 @lru_cache(maxsize=None)
-def _kernels(device, accelerated):
+def _kernels(device, accelerated, guarded):
     code = "\n".join(Path(__file__).with_name(name).read_text()
                      for name in ("symmetric.cu", "weiss.cu", "resident.cu"))
     if accelerated:
         code = "#define LOCAL_SECANT\n" + code
         for name in ("anderson.cu", "newton.cu"):
             code += "\n" + Path(__file__).with_name(name).read_text()
+    if guarded:
+        code += "\n" + Path(__file__).with_name("guarded.cu").read_text()
     module = cp.RawModule(code=code, options=("--std=c++17",))
     names = ("prepare_diag trial_float step_float begin_final filling advance observables make_base reduce_dm atomic_model "
              "interpolate commit")
+    if guarded:
+        names += " guarded_advance"
     if accelerated:
         names += " project weights mix_vectors"
     return {name: module.get_function(name) for name in names.split() + (newton.kernel_names if accelerated else kernel_names)}
@@ -52,10 +56,12 @@ class Unsupported(ValueError):
 class Resident:
     """Fixed buffers and FFT plans referenced by the captured CUDA graph."""
 
-    def __init__(self, sample_len, w, beta, gc, mixed, accelerated):
+    def __init__(self, sample_len, w, beta, gc, mixed, accelerated, guarded=False):
         self.mixed = mixed
         self.accelerated = accelerated
-        self.kernels = _kernels(cp.cuda.Device().id, accelerated)
+        self.guarded = guarded
+        self.search_limit = 80 if guarded else 32
+        self.kernels = _kernels(cp.cuda.Device().id, accelerated, guarded)
         self.stream = cp.cuda.Stream(non_blocking=True)
         self.tail = -gc / (np.pi*w[0])
         self.n = n = len(w)
@@ -85,6 +91,8 @@ class Resident:
         # Give its FFT and Weiss nodes defined inputs even on the first replay.
         self.vals.fill(1.)
         self.p = cp.zeros(20, dtype='d')
+        if self.guarded:
+            self.bracket = cp.empty(5, dtype='d')  # MuBracket in guarded.cu
         self.partial = cp.empty(self.occ, dtype='d')
         self.w = cp.asarray(w, dtype='d')
         self.k = cp.asarray(symmetric.orbits(*thf.sample_BZ_direct(sample_len)))
@@ -118,14 +126,21 @@ class Resident:
                 .8, .08, 35.,                   # base and minimum damping, charge sensitivity
             ])
 
+    def advance(self, step):
+        args = self.state, self.partial, np.int32(self.occ), np.float64(self.tail)
+        if self.guarded:
+            self.kernels["guarded_advance"]((1,), (256,), args + (
+                self.bracket, np.int32(self.search_limit)))
+        else:
+            self.kernels["advance"]((1,), (256,), args + (np.int32(step),))
+
     def finish(self):
         k, run, n = self.kernels, self.state, np.int32(self.n)
         k["begin_final"]((1,), (1,), (run,))
-        for step in range(32):
+        for step in range(self.search_limit):
             k["filling"](((self.occ+3)//4,), (128,), self.lattice + (
                 np.int32(self.occ), run, self.sig, self.partial))
-            k["advance"]((1,), (256,), (run, self.partial, np.int32(self.occ),
-                                       np.float64(self.tail), np.int32(step)))
+            self.advance(step)
         k["observables"](((self.n+3)//4,), (128,), self.lattice + (n, run, self.sig, self.vals))
 
     def record(self):
@@ -140,8 +155,7 @@ class Resident:
                 k["trial_float"](((self.occ+3)//4,), (128,), trial + (self.diag,))
             else:
                 k["filling"](((self.occ+3)//4,), (128,), trial)
-            k["advance"]((1,), (256,), (run, self.partial, np.int32(self.occ),
-                                       np.float64(self.tail), np.int32(-1)))
+            self.advance(-1)
         if self.mixed:
             k["step_float"](((self.n+3)//4,), (128,), obs + (self.diag,))
         else:
@@ -173,7 +187,7 @@ class Resident:
         with stream:
             rt.memcpyAsync(self.buf.data.ptr, self.host.ctypes.data, (self.size-_LIMIT+maxit)*8,
                            rt.memcpyHostToDevice, stream.ptr)
-            remaining = ((32 + _TRIALS - 1) // _TRIALS) * maxit
+            remaining = ((self.search_limit + _TRIALS - 1) // _TRIALS) * maxit
             while remaining:
                 batch = min(remaining, 6 if self.accelerated else 12)
                 for _ in range(batch):
@@ -188,6 +202,8 @@ class Resident:
                 raise RuntimeError("CUDA solver exceeded its iteration budget")
             it = int(self.host[14])
             if self.host[16]:
+                if self.host[16] == 4:
+                    raise FloatingPointError("Filling search failed before IPT update")
                 if self.host[16] == 1:
                     raise ValueError("mu~ not bracketed on frequency grid")
                 raise FloatingPointError("Non-finite IPT update or failed root search")
@@ -196,6 +212,8 @@ class Resident:
             rt.memcpyAsync(self.host.ctypes.data, self.buf.data.ptr, length*8,
                            rt.memcpyDeviceToHost, stream.ptr)
             stream.synchronize()
+            if self.guarded and (self.host[16] or self.host[11] != 1):
+                raise FloatingPointError("Final filling search failed")
         return it
 
 
@@ -264,16 +282,22 @@ def _result(ws, it, w, beta, T, sample_len, gamma_c, eta, eta_s, amix, tol_sig, 
 
 def solve_resident(nu, T=11.6, sample_len=6, wmax=300., dw=.25, gamma_c=1., mix=.3,
                    maxit=60, tol_sig=5e-3, tol_dm=5e-4, seed=None, eta=None, verbose=True,
-                   amix=(.05,.2), eta_s=0., rng_seed=None, *, mixed=False, _accelerated=False):
+                   amix=(.05,.2), eta_s=0., rng_seed=None, *, mixed=False, _accelerated=False, guarded=False):
     """Solve the symmetric model. Mixed mode uses FP32 only inside lattice iterations."""
     w, beta = _grid(T, wmax, dw, eta_s, maxit)
     eta = dw if eta is None else eta
-    key = (cp.cuda.Device().id, sample_len, wmax, dw, beta, gamma_c, mixed, _accelerated)
+    if guarded and (mixed or _accelerated):
+        raise Unsupported("Guarded filling search requires FP64")
+    key = (cp.cuda.Device().id, sample_len, wmax, dw, beta, gamma_c, mixed, _accelerated, guarded)
     if getattr(_cache, "key", None) != key:
-        _cache.ws = Resident(sample_len, w, beta, gamma_c, mixed, _accelerated)
+        _cache.ws = Resident(sample_len, w, beta, gamma_c, mixed, _accelerated, guarded)
         _cache.key = key
     ws = _cache.ws
     alphas = _initialize(ws, nu, seed, w, beta, gamma_c, maxit, tol_sig, tol_dm, eta)
+    if guarded and mix <= 0:
+        # Independent of the order and iteration count of earlier points.
+        bits = int(np.float64(nu if nu else 0.).view(np.uint64))
+        rng_seed = np.random.SeedSequence([bits, 1 if rng_seed is None else rng_seed])
     shared = mix <= 0 and rng_seed is None
     with (shared_rng_lock if shared else nullcontext()):
         if mix > 0:
@@ -290,7 +314,12 @@ def solve_resident(nu, T=11.6, sample_len=6, wmax=300., dw=.25, gamma_c=1., mix=
         finally:
             if shared:
                 dmft_ipt.rng.uniform(*amix, size=int(ws.host[14]))
-    return _result(ws, it, w, beta, T, sample_len, gamma_c, eta, eta_s, amix, tol_sig, tol_dm, verbose)
+    result = _result(ws, it, w, beta, T, sample_len, gamma_c, eta, eta_s, amix, tol_sig, tol_dm, verbose)
+    if guarded:
+        if abs(result["nu"]-nu) >= 1e-4 or np.any(abs(result["hist"][:, 9]-nu) >= 1e-4):
+            raise FloatingPointError("Filling outside tolerance")
+        result["guarded"] = True
+    return result
 
 
 def solve_accelerated(*args, **kwargs):

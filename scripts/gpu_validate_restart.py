@@ -10,16 +10,18 @@ import tempfile
 import numpy as np
 
 if __package__:
+    from .download_data import DATA
     from .gpu_validate_grid import ROOT, CONTROL, load_map, observables, distance, valid
     from .gpu_validate_saved import direct_report_check
 else:
+    from download_data import DATA
     from gpu_validate_grid import ROOT, CONTROL, load_map, observables, distance, valid
     from gpu_validate_saved import direct_report_check
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=Path(os.environ.get("CASCADE_HUNTERS_DATA",ROOT/"data/cascade-hunters"))/"theory/ipt")
+    parser.add_argument("--input", type=Path, default=Path(os.environ.get("CASCADE_HUNTERS_DATA",DATA))/"theory/ipt")
     parser.add_argument("--out",type=Path, default=ROOT/"outputs/gpu_validation")
     a=parser.parse_args()
     a.out.mkdir(parents=True,exist_ok=True)

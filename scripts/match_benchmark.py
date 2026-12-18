@@ -6,8 +6,13 @@ import os
 from pathlib import Path
 import sys
 
+if __package__:
+    from .download_data import DATA
+else:
+    from download_data import DATA
+
+
 ROOT = Path(__file__).resolve().parents[1]
-LOCAL_DATA = ROOT / "data" / "cascade-hunters"
 
 
 def main(argv=None):
@@ -31,12 +36,12 @@ def main(argv=None):
     if len(set(methods)) != len(methods):
         parser.error("Each --method can be supplied only once")
 
-    data_dir = Path(os.environ.get("CASCADE_HUNTERS_DATA", LOCAL_DATA)).expanduser().resolve()
+    data_dir = Path(os.environ.get("CASCADE_HUNTERS_DATA", DATA)).expanduser().resolve()
     if not data_dir.is_dir():
         parser.error(f"Local CASCADE_HUNTERS_DATA directory does not exist: {data_dir}")
     output = args.output.expanduser().resolve() if args.output is not None else None
     if output is not None:
-        if output.is_relative_to(data_dir) or output.is_relative_to(LOCAL_DATA.resolve()):
+        if output.is_relative_to(data_dir) or output.is_relative_to(DATA.resolve()):
             parser.error("Write --output outside the Cascade Hunters source data directory")
     os.environ["CASCADE_HUNTERS_DATA"] = str(data_dir)
     if str(ROOT / "src") not in sys.path:

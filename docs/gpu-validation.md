@@ -103,7 +103,7 @@
 На Mac из корня проекта можно перепроверить архивные расчёты и получить таблицы из существующих компактных отчётов. Для этого нужны локальный снимок публикаций и каталог `outputs/gpu_validation/grid`. При отсутствии архивов `next/direct` на Mac их проверку по исходным NPZ выполняет отдельный запуск на WSL.
 
 ```bash
-export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters"
+export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters-1f0c22f"
 OPENBLAS_NUM_THREADS=1 .venv/bin/python scripts/gpu_validate_saved.py
 .venv/bin/python scripts/gpu_validation_tables.py
 .venv/bin/python scripts/gpu_validation_plot.py
@@ -115,7 +115,7 @@ OPENBLAS_NUM_THREADS=1 .venv/bin/python scripts/gpu_validate_saved.py
 ```bash
 cd ~/microscopy-hack-gpu
 source .venv/bin/activate
-export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters"
+export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters-1f0c22f"
 export PYTHONPATH=src:external/tbg-ipt/src
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 IPT_NPROC=12
 df -h . /mnt/c

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cascade Hunters · Spectroscopy lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/lab.css">
+  <script type="module" src="/lab.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <nav aria-label="Dataset">
+      <label><input type="radio" name="dataset" id="dev" checked>Synthetic dev</label>
+      <label><input type="radio" name="dataset" id="wong">Wong A experiment</label>
+    </nav>
+    <button id="help">Methods</button>
+    <button id="save" disabled>Export CSV</button>
+  </div>
+</header>
+<main class="wrap">
+  <div id="status" role="status"><span>Loading the local library…</span> <button id="retry" hidden>Retry</button></div>
+  <div id="workspace" hidden>
+    <div class="heading">
+      <div class="title">
+        <h1 id="title">Microscope calibration</h1>
+        <div class="group synthetic">
+          <button id="prev" aria-label="Previous sample">←</button>
+          <select id="sample" aria-label="Synthetic dev sample"></select>
+          <button id="next" aria-label="Next sample">→</button>
+        </div>
+        <span class="real muted">Fig. 1c · Low scan · ~6 K</span>
+      </div>
+      <div class="overview">
+        <div class="switch synthetic" role="group" aria-label="Calibration for this template">
+          <label><input type="radio" name="method" id="baseline">Baseline</label>
+          <label><input type="radio" name="method" id="probe" checked>Probe</label>
+        </div>
+        <div class="switch real" role="group" aria-label="Twist angle">
+          <label><input type="radio" name="angle" id="bestAngle" checked>1.08°</label>
+          <label><input type="radio" name="angle" id="reported">1.06°</label>
+        </div>
+        <div class="stat"><span class="synthetic">Template rank</span><span class="real">Full-map rank</span><strong id="rank"></strong></div>
+        <div class="stat"><span id="metric"></span><strong id="score"></strong></div>
+      </div>
+    </div>
+    <section id="maps" aria-label="Linked conductance maps"></section>
+    <div class="lower">
+      <section id="slice">
+        <div class="row">
+          <div class="cut">
+            <h2>Spectral cut</h2>
+            <div class="group">
+              <button id="left" aria-label="Previous column">←</button>
+              <output id="voltage"></output>
+              <button id="right" aria-label="Next column">→</button>
+            </div>
+          </div>
+          <button id="return" class="synthetic" hidden>Reset cut</button>
+          <button id="exchange" class="real">Compare peaks</button>
+        </div>
+        <div id="cutLegend" class="legend" aria-live="polite"></div>
+        <canvas id="cutChart" role="img" aria-label="Conductance across bias at the selected column"></canvas>
+      </section>
+      <section id="params" class="synthetic">
+        <div class="row">
+          <h2>IPT template</h2>
+          <button id="reset">Best match</button>
+          <button id="ranking">Rankings</button>
+        </div>
+        <div id="sliders"></div>
+        <div class="summary row">
+          <span id="identity"></span>
+          <span id="movement"></span>
+          <button id="source" hidden>Show source</button>
+        </div>
+      </section>
+      <section id="fits" class="real">
+        <div class="row"><h2>Angle comparison</h2><span class="muted">ε = 10 · w₀/w₁ = 0.7</span></div>
+        <table>
+          <thead><tr><th>Angle</th><th>Full RMSE</th><th>RMSE outside box</th><th>Variance explained</th></tr></thead>
+          <tbody id="angles"></tbody>
+        </table>
+        <div id="region"></div>
+      </section>
+    </div>
+    <footer>
+      <span>Drag on any map or use ← → to move the cut.</span>
+      <button id="restore">Reset view</button>
+      <span class="synthetic">86 IPT templates · 11.6 K · ξ = 10 nm</span>
+      <span class="real">Wong et al. (2020) · Device A · AA site</span>
+    </footer>
+    <p id="notice" role="alert" hidden></p>
+  </div>
+</main>
+
+<template id="map">
+  <article>
+    <div class="row">
+      <h2><span class="letter"></span><span class="map-title"></span></h2>
+      <button class="expand" aria-pressed="false">Expand</button>
+    </div>
+    <div class="plot">
+      <canvas tabindex="0" role="slider"></canvas>
+      <div class="ticks"></div>
+      <div class="box" hidden></div>
+      <i></i><span class="ylabel">Bias (mV)</span><span class="xlabel"></span>
+    </div>
+    <div class="scale"><span></span><div></div></div>
+  </article>
+</template>
+
+<dialog id="info">
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <h2>Reading the maps</h2>
+  <div class="synthetic">
+    <p>Each public dev map simulates a tunnelling measurement. Both methods rank the same 86 IPT templates using only gate voltage, bias and dI/dV. We check the known source after ranking.</p>
+    <p><b>Baseline</b> assumes 9.5 V per unit filling and ranks by Pearson correlation. <b>Probe</b> fits a quadratic gate calibration, a bias shift linear in filling and one of three broadening settings. It ranks by cosine similarity after centring each column.</p>
+    <p>We clip negative values to zero, divide each column by its mean within ±60 mV and smooth along bias (σ = 1.5 mV). The cut shows both calibrations of the selected template. Each label gives the bias of its highest peak.</p>
+    <p>Changing the method keeps the same template. <b>Best match</b> selects the current method’s winner. Sliders snap to the closest available parameters in grid steps, breaking ties by rank.</p>
+    <details>
+      <summary>Probe calibration for this template</summary>
+      <p id="calibration"></p>
+    </details>
+    <h3>Public dev results · 60 maps</h3>
+    <table>
+      <thead><tr><th>Method</th><th>Exact</th><th>Near</th><th>Weighted / 100</th></tr></thead>
+      <tbody>
+        <tr><td>Baseline</td><td>43</td><td>51</td><td>83.33</td></tr>
+        <tr><td>Probe</td><td>60</td><td>60</td><td>100.00</td></tr>
+      </tbody>
+    </table>
+    <p>Near hits include exact triples and allow differences of 0.02° in θ and 1 in ε at fixed w₀/w₁. The weighted score uses 1, 2 and 3 for easy, medium and hard. A single map’s similarity gives no probability of correctness. Hidden test scores are unknown.</p>
+    <p>Figure 1 uses pe_2659 because its source had the lowest Baseline rank on dev.</p>
+  </div>
+  <div class="real">
+    <p><b>Wong et al., Nature 582, 198 (2020), Fig. 1c.</b> The low scan at an AA site on device A covers 67 nominal fillings from −3.3 to +3.3 and 73 bias values from −36 to +36 mV after resampling.</p>
+    <p>The original analysis compared 86 IPT templates and 514 instrument settings per template, fitting gain and background by least squares. The reported angle was withheld until after ranking. We show the two lowest root mean square errors (RMSE) on the full grid.</p>
+    <p>The outside-box RMSE uses the other 58 columns without changing either fit. Both the template rank and the explained variance refer to all 67 columns.</p>
+    <p>Each angle uses its own saved calibration. The 1.08° map is archived. We render the 1.06° map at the archived settings and recover its gain and background. Variance explained is 1 − MSE / variance of the measured map.</p>
+    <p>The dashed box marks the nine columns at ν ≤ −2.5. The peak comparison uses two scans of the same device. The maps alone do not identify a unique parameter triple.</p>
+    <p>Data from Zenodo 3653524, adapted under CC BY 4.0.</p>
+  </div>
+  <p>Signal maps share a square-root colour scale. The difference uses a linear scale centred on zero. Colours saturate beyond the limits. Cuts and CSV values are unclipped.</p>
+  <small>Cascade Hunters · Snapshot 1f0c22f · IPT and dev maps adapted under CC BY 4.0</small>
+</dialog>
+
+<dialog id="ranks">
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <h2>Template rankings</h2>
+  <p id="order"></p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>θ</th><th>ε</th><th>w₀/w₁</th><th>Baseline rank</th><th>Probe rank</th><th>Selection</th></tr></thead>
+      <tbody id="candidates"></tbody>
+    </table>
+  </div>
+</dialog>
+
+<dialog id="peaks">
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <h2>Two peaks trade height</h2>
+  <p>Wong A · Measured spectra at adjacent fillings. Markers identify the highest peak across ±36 mV.</p>
+  <div class="pair">
+    <section><h3>Low scan</h3><div class="legend" id="lowLegend"></div><canvas id="lowChart" role="img" aria-label="Low scan peak exchange"></canvas></section>
+    <section><h3>High scan</h3><div class="legend" id="highLegend"></div><canvas id="highChart" role="img" aria-label="High scan peaks"></canvas></section>
+  </div>
+  <p id="peakSummary"></p>
+  <p>These scans probe the same device. They are not independent replicates.</p>
+</dialog>
+</body>
+</html>

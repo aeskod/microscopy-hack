@@ -1,0 +1,22 @@
+diff --git a/src/ipt_gpu/symmetric.py b/src/ipt_gpu/symmetric.py
+--- a/src/ipt_gpu/symmetric.py
++++ b/src/ipt_gpu/symmetric.py
+@@ -143,9 +143,17 @@
+         return mu, out
+ 
+ 
++def _snapshot(values):
++    array = np.asarray(values)
++    if array.dtype.kind not in "fiu":
++        raise TypeError("Expected a real grid")
++    return array.dtype.str, array.shape, array.tobytes()
++
++
+ def lattice(ks, weights, h0, w, beta, gc):
+     # Reuse allocations and the command graph, never an iteration or solution.
+-    key = (cp.cuda.Device().id, len(ks), len(w), w[0], beta, gc)
++    key = (cp.cuda.Device().id, beta, gc, thf.THETA, thf.LAM_AM, thf.VSTAR,
++           thf.VSTARP, thf.GAMMA, _snapshot(ks), _snapshot(weights), _snapshot(w))
+     if key != getattr(_cache, "key", None):
+         _cache.workspace = Workspace(ks, weights, w, beta, gc)
+         _cache.key = key

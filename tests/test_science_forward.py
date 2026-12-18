@@ -7,10 +7,18 @@ import numpy as np
 
 from cascade_science.fit import affine_fit, score_against, unit_rows
 from cascade_science.forward import (Nuisance, TheoryGrid, broadening_kernel,
-                                     hypotheses, mask_18, mirror, model_normalized, render)
+                                     hypotheses, mask_18, mirror, model_normalized, nearest,
+                                     render)
 
 
 class ForwardTests(TestCase):
+    def test_missing_filling_selects_mirrored_neighbors_at_midpoints(self):
+        nu = np.array([-3.0, -2.8, -1.9, -1.7, 0.0, 1.7, 1.9, 2.8, 3.0])
+        query = np.array([1.8, 2.9, 2.89999, 2.90001])
+        expected = np.array([1.7, 2.8, 2.8, 3.0])
+        for sign in (-1, 1):
+            np.testing.assert_array_equal(nu[nearest(nu, sign * query)], sign * expected)
+
     def test_mirror_reverses_energy_and_keeps_one_zero(self):
         nu, result = mirror(np.array([0, 1, 2]), np.arange(9).reshape(3, 3))
         np.testing.assert_array_equal(nu, [-2, -1, 0, 1, 2])

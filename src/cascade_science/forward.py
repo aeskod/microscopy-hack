@@ -62,10 +62,14 @@ def mirror(nu, spectra):
 
 
 def nearest(nu, query):
-    """Find the closest converged row. A midpoint tie selects the lower filling."""
+    """Select the nearest converged row, breaking midpoint ties toward neutrality."""
     upper = np.clip(np.searchsorted(nu, query), 1, len(nu) - 1)
     lower = upper - 1
-    return np.where(query - nu[lower] <= nu[upper] - query, lower, upper)
+    midpoint = (nu[lower] + nu[upper]) / 2
+    # Decimal grid points can differ from their computed midpoint by rounding.
+    tied = np.abs(query - midpoint) <= 1e-12
+    use_lower = np.where(tied, np.abs(nu[lower]) < np.abs(nu[upper]), query < midpoint)
+    return np.where(use_lower, lower, upper)
 
 
 def broadening_kernel(dw, sigma_e_mv):
@@ -115,8 +119,10 @@ class TheoryGrid:
         return result
 
 
-def load_theory(root):
-    """Load exactly the 86 indexed maps, using the central ±80 meV with padding."""
+def load_theory(root, *, energy_limit=80.0):
+    """Load the 86 indexed maps within a symmetric energy limit in meV."""
+    if not np.isfinite(energy_limit) or energy_limit < 0.25:
+        raise ValueError("The energy limit must be finite and at least 0.25 meV")
     base = root / "theory" / "ipt"
     index = base / "index.csv"
     with index.open(newline="") as file:
@@ -133,10 +139,12 @@ def load_theory(root):
         with np.load(path, allow_pickle=False) as source:
             energy = source["w"]
             positive = source["nu"]
-            take = np.abs(energy) <= 80
+            take = np.abs(energy) <= energy_limit
             if w is None:
                 if not np.allclose(energy, -energy[::-1]) or not np.allclose(np.diff(energy), 0.25):
                     raise ValueError("Expected a symmetric 0.25 meV frequency grid")
+                if energy_limit > energy[-1]:
+                    raise ValueError("The energy limit exceeds the published grid")
                 w = energy[take]
             if not np.array_equal(w, energy[take]):
                 raise ValueError(f"Inconsistent energy grid in {path}")
