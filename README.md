@@ -55,6 +55,12 @@ The dip alone tells us little about the twist angle. The microscope settings dif
 - **Physical consistency.** For [two finite impurity models](docs/science/ipt_global_ru.md), we showed that every solution of the iterated perturbation theory (IPT) equations violates a physical bound on electron pair occupancy. The proof is specific to those models.
 - **Independent benchmark.** Against [published quantum Monte Carlo results](https://zenodo.org/records/13378388) at 39 nominal fillings, our [CT-HYB solver](src/cascade_science/cthyb.py) reduced the root mean square error in chemical potential μc from 6.54 meV with IPT to 0.263 meV on the same lattice. [Benchmark details](docs/science/ipt_observations_ru.md)
 
+## Literature search with Valency MCP
+
+We used Valency MCP to search beyond the graphene literature for ways to track overlapping peaks. The search led us to [speech analysis](docs/science/methods_from_other_fields_ru.md), where researchers follow individual frequencies across successive frames of audio. We adapted that approach to follow peaks across neighbouring graphene spectra, even when a different peak became the tallest.
+
+Valency also helped us find [Rai et al.’s published quantum Monte Carlo data](https://zenodo.org/records/13378388), an independent benchmark for comparing IPT and CT-HYB on the same lattice.
+
 ## Reproduce the predictions
 
 You need Git, [uv](https://docs.astral.sh/uv/) and a CPU. The project pins Python 3.12.16 and downloads about 300 MB of data. Run these commands in Bash or zsh from the repository root.
