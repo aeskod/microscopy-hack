@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cascade Hunters · Spectroscopy lab</title>
+  <link rel="icon" href="data:,">
+  <style>* { box-sizing:border-box }
+:root {
+  --ink:#17293d; --muted:#4c6076; --line:#d5dde3; --paper:#fff;
+  --light:#f0f4f7; --red:#b54227; --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  --gutter:clamp(25px,2.65vw,55px); --small:clamp(12px,.89vw,15px);
+  color:var(--ink); background:var(--paper);
+  font:clamp(14px,1vw,16px)/1.4 var(--sans);
+  font-variant-numeric:tabular-nums;
+}
+[hidden],body:not(.experiment) .real,.experiment .synthetic { display:none!important }
+body,h1,h2,h3 { margin:0 }
+.wrap { width:93%; max-width:1740px; margin:auto }
+.bar,nav,.heading,.title,.overview,.switch,.group,.row,.cut,.legend,.scale,footer {
+  display:flex; align-items:center;
+}
+.bar { height:clamp(48px,6.5vh,66px); gap:10px }
+header { border-bottom:1px solid var(--line) }
+button,select,input { font:inherit; margin:0 }
+button,select { padding:3px 9px; font-size:.95rem; white-space:nowrap }
+button:enabled,select:enabled,input,label { cursor:pointer }
+nav,.switch { gap:20px }
+nav label,.switch label { display:flex; align-items:center; gap:6px; white-space:nowrap }
+#help { margin-left:auto }
+.group { gap:5px }
+.group button { padding:3px 7px }
+.heading,.row { justify-content:space-between; gap:12px }
+.heading { padding:clamp(15px,1.9vh,27px) 0 clamp(12px,1.5vh,20px) }
+.title,.overview { gap:clamp(18px,1.65vw,32px) }
+h1,h2 { font-size:1.27rem; font-weight:620; line-height:1.2; letter-spacing:-.023em }
+h1 { font-size:clamp(26px,2.05vw,37px); letter-spacing:-.035em; font-weight:640 }
+h3 { font-size:1.08rem }
+.muted,small { color:var(--muted) }
+.stat { display:grid; gap:3px; border-left:1px solid var(--line); padding-left:clamp(18px,1.65vw,32px); min-width:8.5em }
+.stat span { font-size:var(--small); color:var(--muted); line-height:1 }
+.stat strong { font-size:1.5rem; line-height:1.05; font-weight:620; letter-spacing:-.025em }
+.stat small { font-size:1rem; font-weight:450; letter-spacing:0 }
+#maps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--gutter); padding-bottom:clamp(14px,1.8vh,22px) }
+article { min-width:0 }
+article h2 { font:600 1.08rem/1.3 var(--sans); letter-spacing:-.015em }
+.letter { color:var(--muted); font-weight:500; margin-right:10px }
+.plot {
+  position:relative; margin:10px 5px 53px 49px; height:clamp(198px,45vh - 115px,26vw);
+  font-size:var(--small); color:var(--muted);
+}
+.plot canvas { display:block; width:100%; height:100%; touch-action:pan-y; cursor:crosshair; image-rendering:pixelated }
+.plot span,.plot i,.plot .box,.scale b { position:absolute; pointer-events:none; white-space:nowrap }
+.x,.scale b { top:calc(100% + 5px); transform:translateX(-50%) }
+.y { right:calc(100% + 8px); transform:translateY(-50%) }
+.x::before,.y::before,.scale b::before { content:""; position:absolute; background:#67778a }
+.x::before,.scale b::before { top:-5px; height:4px; width:1px; left:50% }
+.y::before { top:50%; left:calc(100% + 4px); width:4px; height:1px }
+.xlabel,.ylabel { color:var(--ink); font-size:.94rem }
+.xlabel { left:50%; top:calc(100% + 25px); transform:translateX(-50%) }
+.ylabel { top:50%; left:-44px; transform:translate(-50%,-50%) rotate(-90deg) }
+.plot i { top:0; bottom:0; width:2px; background:white; transform:translateX(-50%) }
+.plot i::after,.box::after { content:""; position:absolute; inset:0; border-left:1px dashed var(--ink); left:.5px }
+.plot .box { inset:0 auto 0 0; border:2px solid #fffc }
+.box::after { inset:-1px; border:1.5px dashed var(--ink) }
+.scale { justify-content:center; gap:20px; padding:3px 14px 18px; font-size:var(--small); line-height:1 }
+.scale div { position:relative; flex:1; max-width:62%; height:9px; box-shadow:inset 0 0 0 .5px #17293d70 }
+.scale b { font-weight:400; color:var(--muted) }
+#maps.zoom { display:block }
+.zoom article:not(.active) { display:none }
+.zoom .plot { height:clamp(300px,100dvh - 300px,700px) }
+.lower {
+  display:grid; grid-template-columns:1.73fr 1fr; gap:var(--gutter);
+  padding:clamp(12px,1.65vh,20px) 0; border-block:1px solid var(--line);
+}
+.lower section { min-width:0 }
+.lower section+section { border-left:1px solid var(--line); padding-left:var(--gutter) }
+.lower .row { min-height:32px }
+.cut { gap:16px }
+#voltage { min-width:5.15em; font-size:.95rem; font-weight:600; text-align:center }
+.legend { flex-wrap:wrap; gap:6px clamp(13px,1.5vw,26px); margin:8px 0; font-size:.94rem }
+.legend span { display:inline-flex; align-items:center; gap:7px; color:var(--muted) }
+.legend strong { font-weight:600; color:var(--ink) }
+.legend i { width:23px; border-top:2.5px solid var(--series) }
+.legend i.dash { border-top-style:dashed }
+.legend i.dot { width:9px; height:9px; border:2px solid var(--series); border-radius:50% }
+#cutChart { width:100%; height:clamp(130px,31vh - 82px,286px); display:block }
+#params,#fits,#sliders { display:flex; flex-direction:column }
+#sliders { flex:1; justify-content:space-evenly; margin:4px 0 }
+#params h2 { margin-right:auto }
+.control { display:grid; align-items:center; grid-template-columns:11.3em minmax(45px,1fr) 3.6em; min-height:35px; gap:11px }
+.control output { font-weight:600; text-align:right; font-size:1.05rem }
+input[type=range] { width:100% }
+.summary { font-size:.95rem; border-top:1px solid var(--line); padding-top:10px; color:var(--muted) }
+#movement { color:var(--ink); font-weight:600 }
+#fits table { flex:1; margin:8px 0 }
+#fits td,#fits th { padding:4px; font-size:.93rem }
+#fits td { white-space:nowrap }
+#fits th { line-height:1.2; vertical-align:bottom }
+summary { cursor:pointer; color:#24577c; font-weight:550 }
+#fits tr.selected { background:var(--light) }
+#region { color:var(--muted); font-size:.94rem; padding-top:7px }
+footer { color:var(--muted); font-size:var(--small); gap:16px; padding:7px 0 }
+footer button { margin-right:auto; font-size:inherit }
+#status { display:flex; align-items:center; margin-top:35px; gap:12px }
+#notice { color:var(--red) }
+dialog { width:min(620px,94vw); max-height:90dvh; padding:28px; border:none; border-radius:9px; color:inherit; line-height:1.52 }
+dialog::backdrop { background:#13263966 }
+dialog form { float:right; margin:-9px -10px 0 0 }
+dialog p { color:#354b61; margin:13px 0 }
+dialog h2 { font-size:1.45rem }
+dialog h3 { margin:16px 0 6px }
+table { border-collapse:collapse; width:100%; font-size:.95rem }
+th,td { text-align:right; padding:7px; border-bottom:1px solid var(--line) }
+th { font-weight:550; color:var(--muted) }
+th:first-child,td:first-child { text-align:left }
+#ranks { width:min(710px,95vw) }
+.scroll { max-height:58dvh; overflow:auto }
+.scroll th { position:sticky; top:0; background:var(--paper) }
+.scroll tr:hover,.scroll .selected { background:var(--light) }
+#peaks { width:min(1060px,96vw) }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:24px }
+.pair section { min-width:0 }
+.pair canvas { width:100%; height:clamp(190px,32vh,310px) }
+@media (min-width:1550px) {
+  .plot { height:clamp(205px,45vh - 137px,26vw) }
+  #cutChart { height:clamp(130px,31vh - 100px,286px) }
+  .plot { margin:14px 6px 61px 56px }
+  .ylabel { left:-51px }
+  .xlabel { top:calc(100% + 30px) }
+  .scale { padding-bottom:22px }
+}
+@media (max-width:1150px) {
+  :root { --gutter:22px }
+  .wrap { width:95% }
+  .stat { min-width:7em; padding-left:14px }
+  .title,.overview { gap:13px }
+  .lower { grid-template-columns:1.47fr 1fr }
+  .control { font-size:13px; gap:6px }
+  .scale { gap:13px; padding-inline:0 10px }
+  .summary,#fits .row,.legend { font-size:12px }
+}
+@media (max-height:780px) and (min-width:901px) {
+  .heading { padding:14px 0 10px }
+  .plot { margin-block:8px 49px }
+  .lower { padding-block:11px }
+  .legend { margin-block:5px }
+  #maps { padding-bottom:14px }
+  footer { padding-block:4px }
+}
+@media (min-width:901px) and (max-width:1150px), (max-width:460px) {
+  #fits td,#fits th { font-size:12px; padding:4px 2px }
+  #fits td:first-child { white-space:normal }
+  .summary { flex-wrap:wrap; gap:6px }
+}
+@media (max-width:970px) {
+  .bar { gap:9px }
+  .overview { gap:10px }
+  .heading { flex-wrap:wrap }
+  .lower { grid-template-columns:1.28fr 1fr }
+  .legend { gap:5px 10px }
+  .legend span { gap:4px }
+  .scale { flex-direction:column; gap:6px }
+  .scale div { flex:auto; width:90%; max-width:none }
+}
+@media (max-width:900px) {
+  .bar { height:auto; gap:5px }
+  .wrap { width:92% }
+  nav { height:49px; margin:0; font-size:13px }
+  .heading { flex-direction:column; align-items:stretch; gap:17px }
+  .title,.overview { justify-content:space-between; flex-wrap:wrap }
+  #maps,.lower,.pair { grid-template-columns:1fr }
+  .plot { height:clamp(210px,60vw,390px) }
+  .scale { flex-direction:row; gap:16px }
+  .scale div { flex:1; max-width:60% }
+  .lower section+section { border:0; padding:16px 0 0; border-top:1px solid var(--line) }
+  .control { min-height:43px }
+  #cutChart { height:200px }
+  footer { flex-wrap:wrap; gap:7px }
+  .summary,#fits .row { font-size:13px }
+  .pair { gap:0 }
+}
+@media (max-width:570px) {
+  .bar { flex-wrap:wrap; justify-content:center; padding:10px 0; gap:9px }
+  #help { margin-left:0 }
+  nav { width:100%; justify-content:center; height:26px; gap:14px }
+  .switch { gap:9px; font-size:13px }
+  .switch label { gap:4px }
+  button,select { font-size:12px; padding:3px 6px }
+  .group { gap:4px }
+  .title { gap:8px }
+  h1 { font-size:28px }
+  .overview { gap:6px }
+  .stat { min-width:auto; padding-left:7px }
+  .stat strong { font-size:1.15rem }
+  .stat small,.stat span { font-size:11px }
+  .cut { gap:7px }
+  .lower .row { gap:5px }
+  .summary,#fits .row { font-size:12px }
+  .legend { margin-block:10px }
+  #params h2,#slice h2,#fits h2 { font-size:18px }
+  .control { font-size:12px }
+  dialog { padding:18px }
+  th,td { padding:5px; font-size:12px }
+}
+</style>
+  
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <nav aria-label="Dataset">
+      <label><input type="radio" name="dataset" id="dev" checked>Synthetic dev</label>
+      <label><input type="radio" name="dataset" id="wong">Wong A experiment</label>
+    </nav>
+    <button id="help">Methods</button>
+    <button id="save" disabled>Export CSV</button>
+  </div>
+</header>
+<main class="wrap">
+  <div id="status" role="status"><span>Loading the lab…</span> <button id="retry" hidden>Retry</button></div>
+  <div id="workspace" hidden>
+    <div class="heading">
+      <div class="title">
+        <h1 id="title">Microscope calibration</h1>
+        <div class="group synthetic">
+          <button id="prev" aria-label="Previous sample">←</button>
+          <select id="sample" aria-label="Synthetic dev sample"></select>
+          <button id="next" aria-label="Next sample">→</button>
+        </div>
+        <span class="real muted">Fig. 1c · Low scan · ~6 K</span>
+      </div>
+      <div class="overview">
+        <div class="switch synthetic" role="group" aria-label="Calibration for this template">
+          <label><input type="radio" name="method" id="baseline">Baseline</label>
+          <label><input type="radio" name="method" id="probe" checked>Probe</label>
+        </div>
+        <div class="switch real" role="group" aria-label="Twist angle">
+          <label><input type="radio" name="angle" id="bestAngle" checked>1.08°</label>
+          <label><input type="radio" name="angle" id="reported">1.06°</label>
+        </div>
+        <div class="stat"><span class="synthetic">Template rank</span><span class="real">Full-map rank</span><strong id="rank"></strong></div>
+        <div class="stat"><span id="metric"></span><strong id="score"></strong></div>
+      </div>
+    </div>
+    <section id="maps" aria-label="Linked conductance maps"></section>
+    <div class="lower">
+      <section id="slice">
+        <div class="row">
+          <div class="cut">
+            <h2>Spectral cut</h2>
+            <div class="group">
+              <button id="left" aria-label="Previous column">←</button>
+              <output id="voltage"></output>
+              <button id="right" aria-label="Next column">→</button>
+            </div>
+          </div>
+          <button id="return" class="synthetic" hidden>Reset cut</button>
+          <button id="exchange" class="real">Compare peaks</button>
+        </div>
+        <div id="cutLegend" class="legend" aria-live="polite"></div>
+        <canvas id="cutChart" role="img" aria-label="Conductance across bias at the selected column"></canvas>
+      </section>
+      <section id="params" class="synthetic">
+        <div class="row">
+          <h2>IPT template</h2>
+          <button id="reset">Best match</button>
+          <button id="ranking">Rankings</button>
+        </div>
+        <div id="sliders"></div>
+        <div class="summary row">
+          <span id="identity"></span>
+          <span id="movement"></span>
+          <button id="source" hidden>Show source</button>
+        </div>
+      </section>
+      <section id="fits" class="real">
+        <div class="row"><h2>Angle comparison</h2><span class="muted">ε = 10 · w₀/w₁ = 0.7</span></div>
+        <table>
+          <thead><tr><th>Angle</th><th>Full RMSE</th><th>RMSE outside box</th><th>Variance explained</th></tr></thead>
+          <tbody id="angles"></tbody>
+        </table>
+        <div id="region"></div>
+      </section>
+    </div>
+    <footer>
+      <span>Drag on any map or use ← → to move the cut.</span>
+      <button id="restore">Reset view</button>
+      <span class="synthetic">86 IPT templates · 11.6 K · ξ = 10 nm</span>
+      <span class="real">Wong et al. (2020) · Device A · AA site</span>
+    </footer>
+    <p id="notice" role="alert" hidden></p>
+  </div>
+</main>
+
+<template id="map">
+  <article>
+    <div class="row">
+      <h2><span class="letter"></span><span class="map-title"></span></h2>
+      <button class="expand" aria-pressed="false">Expand</button>
+    </div>
+    <div class="plot">
+      <canvas tabindex="0" role="slider"></canvas>
+      <div class="ticks"></div>
+      <div class="box" hidden></div>
+      <i></i><span class="ylabel">Bias (mV)</span><span class="xlabel"></span>
+    </div>
+    <div class="scale"><span></span><div></div></div>
+  </article>
+</template>
+
+<dialog id="info">
+  <p>Static edition · Rankings and fits were computed in Python for snapshot 1f0c22f.</p>
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <h2>Reading the maps</h2>
+  <div class="synthetic">
+    <p>Each public dev map simulates a tunnelling measurement. Both methods rank the same 86 IPT templates using only gate voltage, bias and dI/dV. We check the known source after ranking.</p>
+    <p><b>Baseline</b> assumes 9.5 V per unit filling and ranks by Pearson correlation. <b>Probe</b> fits a quadratic gate calibration, a bias shift linear in filling and one of three broadening settings. It ranks by cosine similarity after centring each column.</p>
+    <p>We clip negative values to zero, divide each column by its mean within ±60 mV and smooth along bias (σ = 1.5 mV). The cut shows both calibrations of the selected template. Each label gives the bias of its highest peak.</p>
+    <p>Changing the method keeps the same template. <b>Best match</b> selects the current method’s winner. Sliders snap to the closest available parameters in grid steps, breaking ties by rank.</p>
+    <details>
+      <summary>Probe calibration for this template</summary>
+      <p id="calibration"></p>
+    </details>
+    <h3>Public dev results · 60 maps</h3>
+    <table>
+      <thead><tr><th>Method</th><th>Exact</th><th>Near</th><th>Weighted / 100</th></tr></thead>
+      <tbody>
+        <tr><td>Baseline</td><td>43</td><td>51</td><td>83.33</td></tr>
+        <tr><td>Probe</td><td>60</td><td>60</td><td>100.00</td></tr>
+      </tbody>
+    </table>
+    <p>Near hits include exact triples and allow differences of 0.02° in θ and 1 in ε at fixed w₀/w₁. The weighted score uses 1, 2 and 3 for easy, medium and hard. A single map’s similarity gives no probability of correctness. Hidden test scores are unknown.</p>
+    <p>Figure 1 uses pe_2659 because its source had the lowest Baseline rank on dev.</p>
+  </div>
+  <div class="real">
+    <p><b>Wong et al., Nature 582, 198 (2020), Fig. 1c.</b> The low scan at an AA site on device A covers 67 nominal fillings from −3.3 to +3.3 and 73 bias values from −36 to +36 mV after resampling.</p>
+    <p>The original analysis compared 86 IPT templates and 514 instrument settings per template, fitting gain and background by least squares. The reported angle was withheld until after ranking. We show the two lowest root mean square errors (RMSE) on the full grid.</p>
+    <p>The outside-box RMSE uses the other 58 columns without changing either fit. Both the template rank and the explained variance refer to all 67 columns.</p>
+    <p>Each angle uses its own saved calibration. The 1.08° map is archived. We render the 1.06° map at the archived settings and recover its gain and background. Variance explained is 1 − MSE / variance of the measured map.</p>
+    <p>The dashed box marks the nine columns at ν ≤ −2.5. The peak comparison uses two scans of the same device. The maps alone do not identify a unique parameter triple.</p>
+    <p>Data from Zenodo 3653524, adapted under CC BY 4.0.</p>
+  </div>
+  <p>Signal maps share a square-root colour scale. The difference uses a linear scale centred on zero. Colours saturate beyond the limits. Cuts and CSV values are unclipped.</p>
+  <small>Cascade Hunters · Normalized maps from <a href="https://huggingface.co/datasets/omniscale-ai/cascade-hunters/tree/1f0c22f34ede1c57dea3ca6ab28fa1e456cfeefc">Omniscale AI, snapshot 1f0c22f</a>
+    and resampled spectra from <a href="https://doi.org/10.5281/zenodo.3653524">Wong et al.</a> ·
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+    <a href="https://github.com/aeskod/microscopy-hack">Project and code</a></small>
+</dialog>
+
+<dialog id="ranks">
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <h2>Template rankings</h2>
+  <p id="order"></p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>θ</th><th>ε</th><th>w₀/w₁</th><th>Baseline rank</th><th>Probe rank</th><th>Selection</th></tr></thead>
+      <tbody id="candidates"></tbody>
+    </table>
+  </div>
+</dialog>
+
+<dialog id="peaks">
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <h2>Two peaks trade height</h2>
+  <p>Wong A · Measured spectra at adjacent fillings. Markers identify the highest peak across ±36 mV.</p>
+  <div class="pair">
+    <section><h3>Low scan</h3><div class="legend" id="lowLegend"></div><canvas id="lowChart" role="img" aria-label="Low scan peak exchange"></canvas></section>
+    <section><h3>High scan</h3><div class="legend" id="highLegend"></div><canvas id="highChart" role="img" aria-label="High scan peaks"></canvas></section>
+  </div>
+  <p id="peakSummary"></p>
+  <p>These scans probe the same device. They are not independent replicates.</p>
+</dialog>
+<script type="module">
+import {request} from "data:text/javascript;base64,Ly8gVGhlIG9ubGluZSBidWlsZCBmZXRjaGVzIG9ubHkgdGhlIHJlcXVlc3RlZCBmaWxlcy4gVGhlIG9mZmxpbmUgY29weSBlbWJlZHMgdGhlbS4KYXN5bmMgZnVuY3Rpb24gdW5wYWNrKG5hbWUpIHsKICBjb25zdCBlbWJlZGRlZCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJkYXRhLSIgKyBuYW1lKTsKICBsZXQgc3RyZWFtOwogIGlmIChlbWJlZGRlZCkgewogICAgY29uc3QgYnl0ZXMgPSBVaW50OEFycmF5LmZyb20oYXRvYihlbWJlZGRlZC50ZXh0Q29udGVudCksIGMgPT4gYy5jaGFyQ29kZUF0KDApKTsKICAgIHN0cmVhbSA9IG5ldyBCbG9iKFtieXRlc10pLnN0cmVhbSgpOwogIH0gZWxzZSB7CiAgICBjb25zdCByZXNwb25zZSA9IGF3YWl0IGZldGNoKCIuLyIgKyBlbmNvZGVVUklDb21wb25lbnQobmFtZSkgKyAiLmJpbiIpOwogICAgaWYgKCFyZXNwb25zZS5vaykgdGhyb3cgRXJyb3IocmVzcG9uc2Uuc3RhdHVzKTsKICAgIHN0cmVhbSA9IHJlc3BvbnNlLmJvZHk7CiAgfQogIHJldHVybiBuZXcgUmVzcG9uc2Uoc3RyZWFtLnBpcGVUaHJvdWdoKG5ldyBEZWNvbXByZXNzaW9uU3RyZWFtKCJnemlwIikpKTsKfQoKY29uc3QgcmVmZXJlbmNlcyA9IG5ldyBNYXAoKTsKCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZXF1ZXN0KHBhdGgpIHsKICBpZiAocGF0aCA9PT0gIi9zYW1wbGVzIiB8fCBwYXRoID09PSAiL3dvbmciKSByZXR1cm4gKGF3YWl0IHVucGFjayhwYXRoLnNsaWNlKDEpKSkuanNvbigpOwogIGNvbnN0IFssICwgc2FtcGxlLCBlbmNvZGVkXSA9IHBhdGguc3BsaXQoIi8iKTsKICBpZiAoIWVuY29kZWQpIHsKICAgIGNvbnN0IHtjb21wYXJpc29uLCByZWZzfSA9IGF3YWl0IChhd2FpdCB1bnBhY2soc2FtcGxlKSkuanNvbigpOwogICAgcmVmZXJlbmNlcy5zZXQoc2FtcGxlLCB7cmVmcywgaGVpZ2h0OiBjb21wYXJpc29uLmJpYXMubGVuZ3RofSk7CiAgICByZXR1cm4gY29tcGFyaXNvbjsKICB9CgogIGNvbnN0IG5hbWUgPSBkZWNvZGVVUklDb21wb25lbnQoZW5jb2RlZCk7CiAgY29uc3Qge3JlZnMsIGhlaWdodH0gPSByZWZlcmVuY2VzLmdldChzYW1wbGUpOwogIGNvbnN0IGJhbmsgPSBuZXcgRGF0YVZpZXcoYXdhaXQgKGF3YWl0IHVucGFjayhuYW1lKSkuYXJyYXlCdWZmZXIoKSk7CiAgY29uc3QgbW9kZWxzID0ge307CiAgZm9yIChjb25zdCBbbWV0aG9kLCBjb2x1bW5zXSBvZiBPYmplY3QuZW50cmllcyhyZWZzW25hbWVdKSkgewogICAgbW9kZWxzW21ldGhvZF0gPSBBcnJheS5mcm9tKHtsZW5ndGg6IGhlaWdodH0sIChfLCB5KSA9PgogICAgICBjb2x1bW5zLm1hcChpbmRleCA9PiBiYW5rLmdldEZsb2F0NjQoKGluZGV4ICogaGVpZ2h0ICsgeSkgKiA4LCB0cnVlKSkpOwogIH0KICByZXR1cm4gbW9kZWxzOwp9Cg==";
+import {createMap, drawCut, drawPair, fmt, signed} from "data:text/javascript;base64,Ly8gU2FtcGxlZCBmcm9tIHRoZSBwYXBlcidzIE1hdHBsb3RsaWIgbWFnbWEgYW5kIFJkQnVfciBjb2xvdXIgbWFwcy4KY29uc3QgbWFnbWEgPSBbIiMwMDAwMDQiLCIjMGEwODIyIiwiIzFkMTE0NyIsIiMzNjEwNmIiLCIjNTExMjdjIiwiIzZhMWM4MSIsIiM4MzI2ODEiLCIjOWMyZTdmIiwiI2I3Mzc3OSIsIiNkMDQxNmYiLCIjZTc1MjYzIiwiI2Y1NmI1YyIsIiNmYzg5NjEiLCIjZmVhNzcyIiwiI2ZlYzQ4OCIsIiNmZGUyYTMiLCIjZmNmZGJmIl07CmNvbnN0IGRpdmVyZ2luZyA9IFsiIzA1MzA2MSIsIiMxNzUyOTAiLCIjMmE3MWIyIiwiIzNmOGVjMCIsIiM2YmFjZDEiLCIjOWJjOWUwIiwiI2MyZGRlYyIsIiNlMGVjZjMiLCIjZjdmNmY2IiwiI2ZiZTVkOCIsIiNmYmNjYjQiLCIjZjVhYTg5IiwiI2U0ODA2NiIsIiNkMDU1NDgiLCIjYmEyODMyIiwiIzkzMGUyNiIsIiM2NzAwMWYiXTsKY29uc3QgaW5rID0gIiMxNzI5M2QiLCByZWQgPSAiI2I1NDIyNyIsIHNsYXRlID0gIiM0YzYwNzYiOwpleHBvcnQgY29uc3QgZm10ID0gKG4sIGRpZ2l0cyA9IDApID0+IG4udG9GaXhlZChkaWdpdHMpLnJlcGxhY2UoIi0iLCAi4oiSIik7CmV4cG9ydCBjb25zdCBzaWduZWQgPSAobiwgZGlnaXRzID0gMCkgPT4gKG4gPiAwID8gIisiIDogIiIpICsgZm10KG4sIGRpZ2l0cyk7CmV4cG9ydCBjb25zdCBjb2x1bW5BdCA9IChtYXAsIGNvbCkgPT4gbWFwLm1hcChyb3cgPT4gcm93W2NvbF0pOwpjb25zdCBwZXJjZW50ID0gZnJhY3Rpb24gPT4gMTAwICogZnJhY3Rpb24gKyAiJSI7CgpmdW5jdGlvbiBzY2FsZUZvcihyZWFsLCBkZWx0YSkgewogIGNvbnN0IGxldmVscyA9IGRlbHRhID8gKHJlYWwgPyBbLTI4LC0xNCwwLDE0LDI4XSA6IFstNiwtMywwLDMsNl0pCiAgICA6IChyZWFsID8gWzAsNCwxMCwyMCwzN10gOiBbMCwxLDQsMTAsMjBdKTsKICBjb25zdCBwYWxldHRlID0gZGVsdGEgPyBkaXZlcmdpbmcgOiBtYWdtYTsKICBjb25zdCBjb2xvcnMgPSBwYWxldHRlLm1hcChoZXggPT4gaGV4Lm1hdGNoKC9cd1x3L2cpLm1hcChzID0+IHBhcnNlSW50KHMsMTYpKSk7CiAgY29uc3QgbGFiZWwgPSBkZWx0YSA/IChyZWFsID8gIs6UIChuUykiIDogIs6UIChub3JtLikiKSA6IChyZWFsID8gImRJL2RWIChuUykiIDogImRJL2RWIMO3IGNvbHVtbiBtZWFuIik7CiAgY29uc3QgcG9zaXRpb24gPSB2ID0+IGRlbHRhID8gLjUgKyAuNSp2L2xldmVscy5hdCgtMSkgOiBNYXRoLnNxcnQoTWF0aC5tYXgoMCx2KS9sZXZlbHMuYXQoLTEpKTsKICByZXR1cm4ge2xldmVscywgcGFsZXR0ZSwgY29sb3JzLCBsYWJlbCwgcG9zaXRpb259Owp9CgpmdW5jdGlvbiBwYWludChjYW52YXMsIGdyaWQsIHtjb2xvcnMsIHBvc2l0aW9ufSkgewogIGNhbnZhcy53aWR0aCA9IGdyaWRbMF0ubGVuZ3RoOwogIGNhbnZhcy5oZWlnaHQgPSBncmlkLmxlbmd0aDsKICBjb25zdCBjdHggPSBjYW52YXMuZ2V0Q29udGV4dCgiMmQiKTsKICBjb25zdCBpbWFnZSA9IGN0eC5jcmVhdGVJbWFnZURhdGEoY2FudmFzLndpZHRoLCBjYW52YXMuaGVpZ2h0KTsKICBsZXQgb2Zmc2V0ID0gMDsKICBmb3IgKGxldCB5ID0gZ3JpZC5sZW5ndGggLSAxOyB5ID49IDA7IHktLSkgewogICAgZm9yIChjb25zdCB2YWx1ZSBvZiBncmlkW3ldKSB7CiAgICAgIGNvbnN0IHQgPSBNYXRoLm1heCgwLCBNYXRoLm1pbihwb3NpdGlvbih2YWx1ZSksIDEpKSAqIChjb2xvcnMubGVuZ3RoIC0gMSk7CiAgICAgIGNvbnN0IGkgPSBNYXRoLm1pbihNYXRoLmZsb29yKHQpLCBjb2xvcnMubGVuZ3RoIC0gMik7CiAgICAgIGZvciAobGV0IGMgPSAwOyBjIDwgMzsgYysrKSB7CiAgICAgICAgaW1hZ2UuZGF0YVtvZmZzZXQrK10gPSBjb2xvcnNbaV1bY10gKyAodC1pKSooY29sb3JzW2krMV1bY10tY29sb3JzW2ldW2NdKTsKICAgICAgfQogICAgICBpbWFnZS5kYXRhW29mZnNldCsrXSA9IDI1NTsKICAgIH0KICB9CiAgY3R4LnB1dEltYWdlRGF0YShpbWFnZSwgMCwgMCk7Cn0KCi8vIFVzZSBjZWxsIGNlbnRyZXMsIGluY2x1ZGluZyB0aGUgaGFsZi1jZWxsIG1hcmdpbnMgb2YgdGhlIGFjdHVhbCBzYW1wbGUgZ3JpZC4KZnVuY3Rpb24gYXhpcyhjb250YWluZXIsIGF4aXMsIHZhbHVlcywgdGlja3MpIHsKICBjb25zdCBzdGVwID0gKHZhbHVlcy5hdCgtMSktdmFsdWVzWzBdKSAvICh2YWx1ZXMubGVuZ3RoLTEpOwogIGZvciAoY29uc3QgdiBvZiB0aWNrcykgewogICAgY29uc3QgZnJhY3Rpb24gPSAoKHYtdmFsdWVzWzBdKS9zdGVwICsgLjUpL3ZhbHVlcy5sZW5ndGg7CiAgICBjb25zdCB0aWNrID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgic3BhbiIpOwogICAgdGljay5jbGFzc05hbWUgPSBheGlzOwogICAgdGljay50ZXh0Q29udGVudCA9IGZtdCh2KTsKICAgIGlmIChheGlzID09PSAieCIpIHRpY2suc3R5bGUubGVmdCA9IHBlcmNlbnQoZnJhY3Rpb24pOwogICAgZWxzZSB0aWNrLnN0eWxlLnRvcCA9IHBlcmNlbnQoMS1mcmFjdGlvbik7CiAgICBjb250YWluZXIuYXBwZW5kKHRpY2spOwogIH0KfQoKZXhwb3J0IGZ1bmN0aW9uIGNyZWF0ZU1hcChpbmRleCwgcGlja0NvbHVtbiwgc3RlcENvbHVtbikgewogIGNvbnN0IGFydGljbGUgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgibWFwIikuY29udGVudC5maXJzdEVsZW1lbnRDaGlsZC5jbG9uZU5vZGUodHJ1ZSk7CiAgY29uc3QgbWFwcyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJtYXBzIik7CiAgbWFwcy5hcHBlbmQoYXJ0aWNsZSk7CiAgY29uc3QgZ2V0ID0gc2VsZWN0b3IgPT4gYXJ0aWNsZS5xdWVyeVNlbGVjdG9yKHNlbGVjdG9yKTsKICBjb25zdCBjYW52YXMgPSBnZXQoImNhbnZhcyIpLCBidXR0b24gPSBnZXQoIi5leHBhbmQiKTsKICBnZXQoIi5sZXR0ZXIiKS50ZXh0Q29udGVudCA9IFsiKGEpIiwgIihiKSIsICIoYykiXVtpbmRleF07CiAgbGV0IHZhbHVlcywgc2NhbGUsIHRpdGxlOwoKICBmdW5jdGlvbiB6b29tKGFjdGl2ZSkgewogICAgYXJ0aWNsZS5jbGFzc0xpc3QudG9nZ2xlKCJhY3RpdmUiLGFjdGl2ZSk7CiAgICBtYXBzLmNsYXNzTGlzdC50b2dnbGUoInpvb20iLGFjdGl2ZSk7CiAgICBidXR0b24uc2V0QXR0cmlidXRlKCJhcmlhLXByZXNzZWQiLGFjdGl2ZSk7CiAgICBidXR0b24udGV4dENvbnRlbnQgPSBhY3RpdmUgPyAiUmVzdG9yZSIgOiAiRXhwYW5kIjsKICAgIGJ1dHRvbi50aXRsZSA9IGFjdGl2ZSA/ICJSZXN0b3JlIGFsbCBtYXBzIiA6ICJFeHBhbmQgbWFwIjsKICAgIGJ1dHRvbi5zZXRBdHRyaWJ1dGUoImFyaWEtbGFiZWwiLGJ1dHRvbi50aXRsZSArICIgwrcgIiArIHRpdGxlKTsKICB9CiAgYnV0dG9uLm9uY2xpY2sgPSAoKSA9PiB6b29tKCFhcnRpY2xlLmNsYXNzTGlzdC5jb250YWlucygiYWN0aXZlIikpOwogIGZ1bmN0aW9uIHBpY2soZXZlbnQpIHsKICAgIGNvbnN0IHJlY3QgPSBjYW52YXMuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCk7CiAgICBwaWNrQ29sdW1uKE1hdGguZmxvb3IoKGV2ZW50LmNsaWVudFggLSByZWN0LmxlZnQpIC8gcmVjdC53aWR0aCAqIHZhbHVlcy5sZW5ndGgpKTsKICB9CiAgY2FudmFzLm9ucG9pbnRlcmRvd24gPSBldmVudCA9PiB7CiAgICBjYW52YXMuc2V0UG9pbnRlckNhcHR1cmUoZXZlbnQucG9pbnRlcklkKTsKICAgIHBpY2soZXZlbnQpOwogIH07CiAgY2FudmFzLm9ucG9pbnRlcm1vdmUgPSBldmVudCA9PiB7CiAgICBpZiAoY2FudmFzLmhhc1BvaW50ZXJDYXB0dXJlKGV2ZW50LnBvaW50ZXJJZCkpIHBpY2soZXZlbnQpOwogIH07CiAgY2FudmFzLm9ua2V5ZG93biA9IGV2ZW50ID0+IHsKICAgIGlmIChbIkFycm93TGVmdCIsIkFycm93UmlnaHQiLCJIb21lIiwiRW5kIl0uaW5jbHVkZXMoZXZlbnQua2V5KSkgewogICAgICBldmVudC5wcmV2ZW50RGVmYXVsdCgpOwogICAgICBpZiAoZXZlbnQua2V5ID09PSAiSG9tZSIpIHBpY2tDb2x1bW4oMCk7CiAgICAgIGVsc2UgaWYgKGV2ZW50LmtleSA9PT0gIkVuZCIpIHBpY2tDb2x1bW4odmFsdWVzLmxlbmd0aC0xKTsKICAgICAgZWxzZSBzdGVwQ29sdW1uKGV2ZW50LmtleSA9PT0gIkFycm93TGVmdCIgPyAtMSA6IDEpOwogICAgfQogIH07CgogIGZ1bmN0aW9uIHNldHVwKGRhdGEpIHsKICAgIGNvbnN0IHJlYWwgPSBCb29sZWFuKGRhdGEubnUpOwogICAgdmFsdWVzID0gZGF0YS5udSB8fCBkYXRhLmdhdGU7CiAgICB6b29tKGZhbHNlKTsKICAgIGNvbnN0IHRpY2tzID0gZ2V0KCIudGlja3MiKTsKICAgIHRpY2tzLnJlcGxhY2VDaGlsZHJlbigpOwogICAgYXhpcyh0aWNrcywgIngiLCB2YWx1ZXMsIHJlYWwgPyBbLTMsLTIsLTEsMCwxLDIsM10gOiBbLTMwLC0xNSwwLDE1LDMwXSk7CiAgICBheGlzKHRpY2tzLCAieSIsIGRhdGEuYmlhcywgcmVhbCA/IFstMzAsLTE1LDAsMTUsMzBdIDogWy02MCwtMzAsMCwzMCw2MF0pOwogICAgZ2V0KCIueGxhYmVsIikudGV4dENvbnRlbnQgPSByZWFsID8gIk5vbWluYWwgZmlsbGluZyDOvSIgOiAiR2F0ZSB2b2x0YWdlIChWKSI7CiAgICBjYW52YXMuc2V0QXR0cmlidXRlKCJhcmlhLXZhbHVlbWluIix2YWx1ZXNbMF0pOwogICAgY2FudmFzLnNldEF0dHJpYnV0ZSgiYXJpYS12YWx1ZW1heCIsdmFsdWVzLmF0KC0xKSk7CiAgICBzY2FsZSA9IHNjYWxlRm9yKHJlYWwsaW5kZXggPT09IDIpOwogICAgZ2V0KCIuc2NhbGUgc3BhbiIpLnRleHRDb250ZW50ID0gc2NhbGUubGFiZWw7CiAgICBjb25zdCBiYXIgPSBnZXQoIi5zY2FsZSBkaXYiKTsKICAgIGJhci5zdHlsZS5iYWNrZ3JvdW5kID0gYGxpbmVhci1ncmFkaWVudCg5MGRlZywke3NjYWxlLnBhbGV0dGV9KWA7CiAgICBiYXIucmVwbGFjZUNoaWxkcmVuKCk7CiAgICBmb3IgKGNvbnN0IHYgb2Ygc2NhbGUubGV2ZWxzKSB7CiAgICAgIGNvbnN0IHRpY2sgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJiIik7CiAgICAgIHRpY2sudGV4dENvbnRlbnQgPSBmbXQodik7CiAgICAgIHRpY2suc3R5bGUubGVmdCA9IHBlcmNlbnQoc2NhbGUucG9zaXRpb24odikpOwogICAgICBiYXIuYXBwZW5kKHRpY2spOwogICAgfQogICAgY29uc3QgYm94ID0gZ2V0KCIuYm94Iik7CiAgICBib3guaGlkZGVuID0gIShyZWFsICYmIGluZGV4ID09PSAyKTsKICAgIGlmICghYm94LmhpZGRlbikgYm94LnN0eWxlLndpZHRoID0gcGVyY2VudCh2YWx1ZXMuZmlsdGVyKHYgPT4gdiA8PSAtMi41KS5sZW5ndGggLyB2YWx1ZXMubGVuZ3RoKTsKICB9CiAgZnVuY3Rpb24gZHJhdyhsYWJlbCwgZ3JpZCkgewogICAgdGl0bGUgPSBsYWJlbDsKICAgIGdldCgiLm1hcC10aXRsZSIpLnRleHRDb250ZW50ID0gbGFiZWw7CiAgICBjYW52YXMuc2V0QXR0cmlidXRlKCJhcmlhLWxhYmVsIixsYWJlbCArICIsIHNwZWN0cmFsIGN1dCIpOwogICAgYnV0dG9uLnNldEF0dHJpYnV0ZSgiYXJpYS1sYWJlbCIsYnV0dG9uLnRpdGxlICsgIiDCtyAiICsgdGl0bGUpOwogICAgcGFpbnQoY2FudmFzLGdyaWQsc2NhbGUpOwogIH0KICBmdW5jdGlvbiBtb3ZlKGNvbCwgdGV4dCkgewogICAgZ2V0KCJpIikuc3R5bGUubGVmdCA9IHBlcmNlbnQoKGNvbCsuNSkvdmFsdWVzLmxlbmd0aCk7CiAgICBjYW52YXMuc2V0QXR0cmlidXRlKCJhcmlhLXZhbHVlbm93Iix2YWx1ZXNbY29sXSk7CiAgICBjYW52YXMuc2V0QXR0cmlidXRlKCJhcmlhLXZhbHVldGV4dCIsdGV4dCk7CiAgfQogIHJldHVybiB7c2V0dXAsIGRyYXcsIG1vdmUsIHpvb219Owp9CgpmdW5jdGlvbiB0cmFjZXMoZGF0YSwgbW9kZWwsIGNvbCkgewogIGNvbnN0IG9icyA9IGNvbHVtbkF0KGRhdGEub2JzZXJ2ZWQsY29sKTsKICBpZiAoZGF0YS5udSkgcmV0dXJuIFsKICAgIHtsYWJlbDoiTWVhc3VyZWQiLCB2YWx1ZXM6b2JzLCBjb2xvcjppbmt9LAogICAge2xhYmVsOiJJUFQgZml0IiwgdmFsdWVzOmNvbHVtbkF0KG1vZGVsLGNvbCksIGNvbG9yOnJlZCwgc3R5bGU6ImRhc2gifSwKICBdOwogIHJldHVybiBbCiAgICB7bGFiZWw6IklucHV0IiwgdmFsdWVzOm9icywgY29sb3I6aW5rLCBzdHlsZToiZG90In0sCiAgICB7bGFiZWw6IkJhc2VsaW5lIiwgdmFsdWVzOmNvbHVtbkF0KG1vZGVsLmJhc2VsaW5lLGNvbCksIGNvbG9yOnNsYXRlLCBzdHlsZToiZGFzaCJ9LAogICAge2xhYmVsOiJQcm9iZSIsIHZhbHVlczpjb2x1bW5BdChtb2RlbC5wcm9iZSxjb2wpLCBjb2xvcjpyZWR9LAogIF07Cn0KCmZ1bmN0aW9uIHNwZWN0cnVtKGlkLCBiaWFzLCBzZXJpZXMsIHJlYWwsIHBhaXIgPSBmYWxzZSkgewogIGNvbnN0IGNhbnZhcyA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKGlkICsgIkNoYXJ0Iik7CiAgY29uc3QgdyA9IGNhbnZhcy5jbGllbnRXaWR0aCwgaCA9IGNhbnZhcy5jbGllbnRIZWlnaHQ7CiAgaWYgKCF3IHx8ICFoKSByZXR1cm47CiAgY29uc3QgY3R4ID0gY2FudmFzLmdldENvbnRleHQoIjJkIik7CiAgY2FudmFzLndpZHRoID0gTWF0aC5yb3VuZCh3KmRldmljZVBpeGVsUmF0aW8pOwogIGNhbnZhcy5oZWlnaHQgPSBNYXRoLnJvdW5kKGgqZGV2aWNlUGl4ZWxSYXRpbyk7CiAgY3R4LnNjYWxlKGNhbnZhcy53aWR0aC93LCBjYW52YXMuaGVpZ2h0L2gpOwogIGNvbnN0IGxlZ2VuZCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKGlkICsgIkxlZ2VuZCIpOwogIGxlZ2VuZC5yZXBsYWNlQ2hpbGRyZW4oKTsKICBmb3IgKGNvbnN0IHRyYWNlIG9mIHNlcmllcykgewogICAgdHJhY2UucGVhayA9IHRyYWNlLnZhbHVlcy5pbmRleE9mKE1hdGgubWF4KC4uLnRyYWNlLnZhbHVlcykpOwogICAgY29uc3QgZW50cnkgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJzcGFuIik7CiAgICBjb25zdCBrZXkgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJpIik7CiAgICBrZXkuc3R5bGUuc2V0UHJvcGVydHkoIi0tc2VyaWVzIix0cmFjZS5jb2xvcik7CiAgICBrZXkuY2xhc3NOYW1lID0gdHJhY2Uuc3R5bGUgfHwgIiI7CiAgICBjb25zdCBwZWFrID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgic3Ryb25nIik7CiAgICBwZWFrLnRleHRDb250ZW50ID0gc2lnbmVkKGJpYXNbdHJhY2UucGVha10scmVhbCA/IDAgOiAxKSArICIgbVYiOwogICAgZW50cnkuYXBwZW5kKGtleSx0cmFjZS5sYWJlbCxwZWFrKTsKICAgIGxlZ2VuZC5hcHBlbmQoZW50cnkpOwogIH0KICBjb25zdCBsaW1pdCA9IHJlYWwgPyAzNiA6IDYwOwogIGNvbnN0IHRpY2tzID0gcGFpciA/IFstNSwwLDUsMTAsMTUsMjBdIDogWy0zLC0yLC0xLDAsMSwyLDNdLm1hcCh2ID0+IHYqbGltaXQvMyk7CiAgY29uc3QgW2xlZnQscmlnaHRdID0gcGFpciA/IFstOCwyNF0gOiBbLWxpbWl0LGxpbWl0XTsKICBjb25zdCB2YWx1ZXMgPSBzZXJpZXMuZmxhdE1hcCh0ID0+IHQudmFsdWVzKTsKICBjb25zdCBzcGFuID0gTWF0aC5tYXgoLi4udmFsdWVzKSAtIE1hdGgubWluKC4uLnZhbHVlcyk7CiAgY29uc3Qgc3RlcCA9IFswLjEsLjIsLjUsMSwyLDQsNSwxMCwxNSwyMF0uZmluZChzID0+IHNwYW4gPD0gNSpzKSB8fCAyNTsKICBjb25zdCBsbyA9IHBhaXIgPyA0IDogTWF0aC5mbG9vcihNYXRoLm1pbiguLi52YWx1ZXMpL3N0ZXApKnN0ZXA7CiAgY29uc3QgaGkgPSBwYWlyID8gMTQgOiBNYXRoLm1heChsbytzdGVwLCBNYXRoLmNlaWwoTWF0aC5tYXgoLi4udmFsdWVzKS9zdGVwKSpzdGVwKTsKICBjb25zdCB4ID0gdiA9PiA0OSArICh2LWxlZnQpLyhyaWdodC1sZWZ0KSoody02NSk7CiAgY29uc3QgeSA9IHYgPT4gMTAgKyAoaGktdikvKGhpLWxvKSooaC01MCk7CiAgY29uc3QgZm9udCA9IE1hdGgubWF4KDEyLCBNYXRoLm1pbigxNSwgaW5uZXJXaWR0aCouMDA5KSk7CiAgY3R4LmZvbnQgPSBmb250ICsgInB4ICIgKyBnZXRDb21wdXRlZFN0eWxlKGNhbnZhcykuZm9udEZhbWlseTsKICBjdHguc3Ryb2tlU3R5bGUgPSAiI2Q4ZGZlNSI7CiAgY3R4LmZpbGxTdHlsZSA9IHNsYXRlOwogIGN0eC50ZXh0QWxpZ24gPSAiY2VudGVyIjsKICBjdHguYmVnaW5QYXRoKCk7CiAgZm9yIChjb25zdCB2IG9mIHRpY2tzKSB7CiAgICBjdHgubW92ZVRvKHgodikseShsbykpOyBjdHgubGluZVRvKHgodikseShsbykrNCk7CiAgICBjdHguZmlsbFRleHQoZm10KHYpLHgodiksaC0yMik7CiAgfQogIGN0eC5maWxsVGV4dCgiQmlhcyAobVYpIix4KChsZWZ0K3JpZ2h0KS8yKSxoLTMpOwogIGN0eC5zYXZlKCk7CiAgY3R4LnRyYW5zbGF0ZSgxMiwoeShsbykreShoaSkpLzIpOwogIGN0eC5yb3RhdGUoLU1hdGguUEkvMik7CiAgY3R4LmZpbGxUZXh0KHJlYWwgPyAiZEkvZFYgKG5TKSIgOiAiZEkvZFYgKG5vcm0uKSIsMCwwKTsKICBjdHgucmVzdG9yZSgpOwogIGN0eC50ZXh0QWxpZ24gPSAicmlnaHQiOwogIGZvciAobGV0IG4gPSAwOyBuIDw9IDY7IG4rKykgewogICAgY29uc3QgdiA9IGxvICsgbioocGFpciA/IDIgOiBzdGVwKTsKICAgIGlmICh2ID4gaGkgKyAxZS02KSBicmVhazsKICAgIGN0eC5tb3ZlVG8oeChsZWZ0KSx5KHYpKTsgY3R4LmxpbmVUbyh4KHJpZ2h0KSx5KHYpKTsKICAgIGN0eC5maWxsVGV4dChmbXQodixzdGVwIDwgMSA/IDEgOiAwKSw0MSx5KHYpKzQpOwogIH0KICBjdHguc3Ryb2tlKCk7CiAgY3R4LnN0cm9rZVN0eWxlID0gIiM4MTkxYTAiOwogIGN0eC5iZWdpblBhdGgoKTsKICBjdHgubW92ZVRvKHgobGVmdCkseShoaSkpOyBjdHgubGluZVRvKHgobGVmdCkseShsbykpOyBjdHgubGluZVRvKHgocmlnaHQpLHkobG8pKTsKICBjdHguc3Ryb2tlKCk7CiAgY3R4LmxpbmVKb2luID0gInJvdW5kIjsKICBmb3IgKGNvbnN0IHRyYWNlIG9mIFsuLi5zZXJpZXNdLnJldmVyc2UoKSkgewogICAgY29uc3Qge2NvbG9yLHN0eWxlLHZhbHVlcyxwZWFrfSA9IHRyYWNlOwogICAgY3R4LnN0cm9rZVN0eWxlID0gY29sb3I7CiAgICBjdHgubGluZVdpZHRoID0gY29sb3IgPT09IHJlZCA/IDIuNSA6IDI7CiAgICBjdHguc2V0TGluZURhc2goc3R5bGUgPT09ICJkYXNoIiA/IFs2LDRdIDogW10pOwogICAgY3R4LmJlZ2luUGF0aCgpOwogICAgdmFsdWVzLmZvckVhY2goKHYsaikgPT4gewogICAgICBpZiAoYmlhc1tqXSA8IGxlZnQgfHwgYmlhc1tqXSA+IHJpZ2h0KSByZXR1cm47CiAgICAgIGNvbnN0IHB4ID0geChiaWFzW2pdKSwgcHkgPSB5KHYpOwogICAgICBpZiAoc3R5bGUgIT09ICJkb3QiKSBjdHgubGluZVRvKHB4LHB5KTsKICAgICAgZWxzZSBpZiAoaiAlIDIgPT09IDAgfHwgaiA9PT0gcGVhaykgewogICAgICAgIGN0eC5tb3ZlVG8ocHgrMi4zNSxweSk7CiAgICAgICAgY3R4LmFyYyhweCxweSwyLjM1LDAsMipNYXRoLlBJKTsKICAgICAgfQogICAgfSk7CiAgICBpZiAoc3R5bGUgPT09ICJkb3QiKSB7CiAgICAgIGN0eC5maWxsU3R5bGUgPSAid2hpdGUiOwogICAgICBjdHguZmlsbCgpOwogICAgICBjdHgubGluZVdpZHRoID0gMS40OwogICAgfQogICAgY3R4LnN0cm9rZSgpOwogICAgaWYgKHN0eWxlICE9PSAiZG90IikgewogICAgICBjdHguc2V0TGluZURhc2goW10pOwogICAgICBjdHguYmVnaW5QYXRoKCk7CiAgICAgIGN0eC5hcmMoeChiaWFzW3BlYWtdKSx5KHZhbHVlc1twZWFrXSksNCwwLDIqTWF0aC5QSSk7CiAgICAgIGN0eC5maWxsU3R5bGUgPSBjb2xvcjsKICAgICAgY3R4LmZpbGwoKTsKICAgICAgY3R4LnN0cm9rZVN0eWxlID0gIndoaXRlIjsKICAgICAgY3R4LmxpbmVXaWR0aCA9IDEuMjU7CiAgICAgIGN0eC5zdHJva2UoKTsKICAgIH0KICB9Cn0KCmV4cG9ydCBmdW5jdGlvbiBkcmF3Q3V0KGRhdGEsbW9kZWwsY29sKSB7CiAgc3BlY3RydW0oImN1dCIsZGF0YS5iaWFzLHRyYWNlcyhkYXRhLG1vZGVsLGNvbCksQm9vbGVhbihkYXRhLm51KSk7Cn0KCmV4cG9ydCBmdW5jdGlvbiBkcmF3UGFpcihkYXRhKSB7CiAgY29uc3QgZmlsbHMgPSBbLTEuOCwtMS43XTsKICBjb25zdCBsb3cgPSBmaWxscy5tYXAodiA9PiBjb2x1bW5BdChkYXRhLm9ic2VydmVkLGRhdGEubnUuaW5kZXhPZih2KSkpOwogIGZvciAoY29uc3QgW2lkLHJvd3NdIG9mIFtbImxvdyIsbG93XSxbImhpZ2giLGRhdGEuaGlnaF9jdXRzXV0pIHsKICAgIGNvbnN0IHNlcmllcyA9IHJvd3MubWFwKCh2YWx1ZXMsaSkgPT4gKHsKICAgICAgbGFiZWw6Is69ID0gIiArIGZtdChmaWxsc1tpXSwxKSwgdmFsdWVzLCBjb2xvcjppID8gcmVkIDogaW5rLCBzdHlsZTppID8gImRhc2giIDogIiIsCiAgICB9KSk7CiAgICBzcGVjdHJ1bShpZCxkYXRhLmJpYXMsc2VyaWVzLHRydWUsdHJ1ZSk7CiAgfQogIGNvbnN0IHBlYWsgPSByb3cgPT4gc2lnbmVkKGRhdGEuYmlhc1tyb3cuaW5kZXhPZihNYXRoLm1heCguLi5yb3cpKV0pICsgIiBtViI7CiAgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoInBlYWtTdW1tYXJ5IikudGV4dENvbnRlbnQgPQogICAgYFRoZSBsb3ctc2NhbiBtYXhpbXVtIGNoYW5nZXMgZnJvbSAke3BlYWsobG93WzBdKX0gdG8gJHtwZWFrKGxvd1sxXSl9LiBgICsKICAgIGBPbiB0aGUgZmluZXIgc2NhbiB0aGUgbWF4aW11bSBzdGF5cyBhdCAke3BlYWsoZGF0YS5oaWdoX2N1dHNbMF0pfSBmb3IgYm90aCBmaWxsaW5ncy5gOwp9Cg==";
+
+const $ = id => document.getElementById(id);
+const fields = [
+  ["theta", "Twist angle θ", 2, "°"],
+  ["eps", "Dielectric constant ε", 0, ""],
+  ["w0w1", "Tunnelling ratio w₀/w₁", 1, ""],
+];
+const maps = [0,1,2].map(i => createMap(i, selectColumn, step => selectColumn(column+step)));
+const methods = {baseline:"Baseline", probe:"Probe"};
+const cache = new Map();
+let data, current, coordinates, column, model, difference;
+let method = "probe", real = false, requestId = 0;
+
+function position() {
+  return real ? -1.8 : $("sample").value === "pe_2659" ? 19 : 0;
+}
+
+function selectColumn(index) {
+  column = Math.max(0,Math.min(index,coordinates.length-1));
+  const value = coordinates[column];
+  const text = real ? "ν = " + fmt(value,1) : signed(value) + " V";
+  $("voltage").value = text;
+  $("left").disabled = column === 0;
+  $("right").disabled = column === coordinates.length-1;
+  $("return").hidden = value === position();
+  for (const map of maps) map.move(column,text);
+  drawCut(data,model,column);
+}
+
+function ranked() {
+  return [...data.candidates].sort((a,b) => a[method].rank-b[method].rank);
+}
+
+function sliders() {
+  $("sliders").replaceChildren();
+  for (const [key,label] of fields) {
+    const options = [...new Set(data.candidates.map(c => c[key]))].sort((a,b) => a-b);
+    const row = document.createElement("div");
+    row.className = "control";
+    row.innerHTML = `<label for="${key}">${label}</label>
+      <input id="${key}" type="range" min="0" max="${options.length-1}"><output for="${key}"></output>`;
+    $("sliders").append(row);
+    const input = $(key);
+    input.optionsList = options;
+    input.oninput = () => {
+      const choices = ranked().filter(c => c[key] === options[input.value]);
+      const distance = c => fields.reduce((sum,[k]) => {
+        const grid = $(k).optionsList;
+        return sum + Math.abs(grid.indexOf(c[k])-grid.indexOf(current[k]));
+      },0);
+      // Stable sort keeps method rank as the tie-breaker on an incomplete grid.
+      choose(choices.sort((a,b) => distance(a)-distance(b))[0]);
+    };
+  }
+}
+
+function updateSliders() {
+  for (const [key,,digits,unit] of fields) {
+    const input = $(key);
+    input.value = input.optionsList.indexOf(current[key]);
+    const value = fmt(current[key],digits)+unit;
+    input.nextElementSibling.value = value;
+    input.setAttribute("aria-valuetext",value);
+  }
+}
+
+function describeTemplate() {
+  const source = current.name === data.source;
+  updateSliders();
+  $("identity").textContent = source ? "Known source" : "Selected template";
+  $("source").hidden = source;
+  $("movement").textContent = `Baseline ${current.baseline.rank} → Probe ${current.probe.rank}`;
+  $("reset").disabled = current[method].rank === 1;
+  $("metric").textContent = method === "probe" ? "Cosine similarity" : "Pearson r";
+  $("score").textContent = fmt(current[method].score,4);
+  const fit = current.calibration;
+  $("calibration").textContent =
+    `Gate offset ${signed(fit.gate_offset,4)} V, scale ${fmt(fit.gate_scale,5)} and quadratic coefficient ${signed(fit.gate_quadratic,3)} V per ν². ` +
+    `Bias offset ${signed(fit.bias_offset,2)} mV, tip slope ${signed(fit.tip_slope,2)} mV per ν. ` +
+    `Broadening setting ${fit.energy_resolution} of {0, 1, 2}, c-orbital weight ${fmt(fit.c_weight,2)}.`;
+  $(method).checked = true;
+}
+
+function describeFit() {
+  $(current.rank === 1 ? "bestAngle" : "reported").checked = true;
+  $("metric").textContent = "RMSE (nS)";
+  $("score").textContent = fmt(current.rmse,3);
+  const measured = data.observed.flat();
+  const mean = measured.reduce((sum,v) => sum+v,0)/measured.length;
+  const variance = measured.reduce((sum,v) => sum+(v-mean)**2,0)/measured.length;
+  const outside = data.nu.findIndex(v => v > -2.5);
+  const errors = data.candidates.map(c => {
+    const residuals = data.observed.flatMap((row,y) =>
+      row.slice(outside).map((v,x) => v-c.model[y][x+outside]));
+    return Math.sqrt(residuals.reduce((sum,v) => sum+v*v,0)/residuals.length);
+  });
+  $("angles").replaceChildren();
+  for (const c of data.candidates) {
+    const row = $("angles").insertRow();
+    row.classList.toggle("selected",c === current);
+    row.insertCell().textContent = fmt(c.theta,2) + (c.rank === 1 ? "° · Best fit" : "° · Reported");
+    row.insertCell().textContent = fmt(c.rmse,3) + " nS";
+    row.insertCell().textContent = fmt(errors[c.rank-1],3) + " nS";
+    row.insertCell().textContent = fmt(100*(1-c.rmse**2/variance),2) + "%";
+  }
+  const sums = difference.reduce((totals,row) => {
+    row.forEach((v,j) => totals[Number(data.nu[j] > -2.5)] += v*v);
+    return totals;
+  },[0,0]);
+  const share = fmt(100*sums[0]/(sums[0]+sums[1]));
+  const winner = data.candidates[errors.indexOf(Math.min(...errors))];
+  $("region").textContent = `The nine boxed columns account for ${share}% of the squared error. Outside the box, ${fmt(winner.theta,2)}° has the lower RMSE with both fits held fixed.`;
+}
+
+function render() {
+  const selected = real ? model : model[method];
+  difference = data.observed.map((row,y) => row.map((v,x) => v-selected[y][x]));
+  const rank = real ? current.rank : current[method].rank;
+  $("rank").replaceChildren(String(rank),document.createElement("small"));
+  $("rank").lastChild.textContent = " / " + (real ? 86 : data.candidates.length);
+  if (real) describeFit();
+  else describeTemplate();
+  const title = real ? "IPT fit" : methods[method] + " template";
+  maps[1].draw(`${title} · ${fmt(current.theta,2)}°`,selected);
+  maps[2].draw(real ? "Measured − fitted" : "Input − template",difference);
+  selectColumn(column);
+}
+
+async function choose(candidate) {
+  const id = ++requestId;
+  $("notice").hidden = true;
+  $("save").disabled = true;
+  try {
+    let next = real ? candidate.model : cache.get(candidate.name);
+    if (!next) {
+      next = await request("/compare/"+$("sample").value+"/"+encodeURIComponent(candidate.name));
+      if (id !== requestId) return;
+      cache.set(candidate.name,next);
+    }
+    current = candidate;
+    model = next;
+    render();
+  } catch (error) {
+    if (id !== requestId) return;
+    console.error(error);
+    updateSliders();
+    $("notice").textContent = "Template unavailable. The previous selection is still visible.";
+    $("notice").hidden = false;
+  } finally {
+    if (id === requestId) $("save").disabled = false;
+  }
+}
+
+async function load(experiment) {
+  const id = ++requestId;
+  real = experiment;
+  document.body.classList.toggle("experiment",real);
+  $(real ? "wong" : "dev").checked = true;
+  $("workspace").hidden = true;
+  $("status").hidden = false;
+  $("retry").hidden = true;
+  $("status").firstElementChild.textContent = real ? "Loading Wong A fits…" : "Loading 86 IPT template rankings…";
+  $("save").disabled = true;
+  try {
+    const select = $("sample");
+    if (!real && !select.length) {
+      const samples = await request("/samples");
+      if (id !== requestId) return;
+      for (const name of samples) select.add(new Option(name,name));
+      select.value = "pe_2659";
+    }
+    const result = await request(real ? "/wong" : "/compare/"+encodeURIComponent(select.value));
+    if (id !== requestId) return;
+    data = result;
+    cache.clear();
+    method = "probe";
+    coordinates = real ? data.nu : data.gate;
+    column = coordinates.indexOf(position());
+    $("title").textContent = real ? "Wong device A" : "Microscope calibration";
+    if (!real) {
+      cache.set(data.candidates[0].name,data.models);
+      sliders();
+      $("prev").disabled = select.selectedIndex === 0;
+      $("next").disabled = select.selectedIndex === select.length-1;
+    }
+    maps.forEach(map => map.setup(data));
+    maps[0].draw(real ? "Measured dI/dV" : "Synthetic input",data.observed);
+    $("workspace").hidden = false;
+    $("status").hidden = true;
+    await choose(data.candidates[0]);
+  } catch (error) {
+    if (id !== requestId) return;
+    console.error(error);
+    $("status").firstElementChild.textContent = real ?
+      "Wong A unavailable. Could not load the saved fits." :
+      "Could not load the dev map. Check the connection and try again.";
+    $("retry").hidden = false;
+  }
+}
+
+function showRanking() {
+  $("order").textContent = `${$("sample").value} · Sorted by ${methods[method]} rank. Select an angle to inspect its template.`;
+  const body = $("candidates");
+  body.replaceChildren();
+  for (const c of ranked()) {
+    const row = body.insertRow();
+    row.classList.toggle("selected",c === current);
+    const button = document.createElement("button");
+    button.textContent = fmt(c.theta,2)+"°";
+    button.setAttribute("aria-label",`Select ${methods[method]} rank ${c[method].rank}`);
+    button.onclick = () => { $("ranks").close(); choose(c); };
+    row.insertCell().append(button);
+    const label = [c.name === data.source && "Source",c === current && "Selected"].filter(Boolean).join(" · ");
+    for (const value of [c.eps,c.w0w1,c.baseline.rank,c.probe.rank,label]) row.insertCell().textContent = value;
+  }
+  $("ranks").showModal();
+  $("ranks").querySelector(".scroll").scrollTop = 0;
+}
+
+function saveCSV() {
+  const header = ["sample","method","model","theta_deg","eps","w0w1","rank"];
+  const prefix = [real ? "wong2020_fig1c_low" : $("sample").value,real ? "low_both" : method,
+    current.name,current.theta,current.eps,current.w0w1,real ? current.rank : current[method].rank];
+  const metric = real ? "rmse_nS" : method === "probe" ? "cosine" : "pearson_r";
+  const unit = real ? "nS" : "norm";
+  header.push(metric,real ? "nu" : "gate_V","bias_mV","observed_"+unit,"model_"+unit,"difference_"+unit);
+  prefix.push(real ? current.rmse : current[method].score);
+  const rows = [header.join(",")];
+  const selected = real ? model : model[method];
+  data.bias.forEach((bias,y) => coordinates.forEach((v,x) => {
+    rows.push([...prefix,v,bias,data.observed[y][x],selected[y][x],difference[y][x]].join(","));
+  }));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([rows.join("\r\n")],{type:"text/csv"}));
+  link.download = prefix.slice(0,3).join("_")+".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),1000);
+}
+
+$("dev").onchange = () => load(false);
+$("wong").onchange = () => load(true);
+$("retry").onclick = () => load(real);
+$("sample").onchange = () => load(false);
+$("prev").onclick = () => { $("sample").selectedIndex--; load(false); };
+$("next").onclick = () => { $("sample").selectedIndex++; load(false); };
+$("left").onclick = () => selectColumn(column-1);
+$("right").onclick = () => selectColumn(column+1);
+$("return").onclick = () => selectColumn(coordinates.indexOf(position()));
+$("restore").onclick = () => {
+  if (!real) $("sample").value = "pe_2659";
+  load(real);
+};
+for (const key in methods) $(key).onchange = () => { method = key; render(); };
+$("bestAngle").onchange = () => choose(data.candidates[0]);
+$("reported").onchange = () => choose(data.candidates[1]);
+$("source").onclick = () => choose(data.candidates.find(c => c.name === data.source));
+$("reset").onclick = () => choose(ranked()[0]);
+$("save").onclick = saveCSV;
+$("help").onclick = () => $("info").showModal();
+$("ranking").onclick = showRanking;
+$("exchange").onclick = () => { $("peaks").showModal(); drawPair(data); };
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]")) maps.forEach(map => map.zoom(false));
+});
+new ResizeObserver(() => {
+  if (model && !$("workspace").hidden) drawCut(data,model,column);
+}).observe($("cutChart"));
+new ResizeObserver(() => {
+  if ($("peaks").open) drawPair(data);
+}).observe($("lowChart"));
+load(false);
+
+</script></body>
+</html>
