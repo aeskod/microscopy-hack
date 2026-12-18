@@ -77,22 +77,23 @@ class Matcher:
         """Return one score and fitted calibration per candidate, in descending order."""
         bias = np.asarray(sample["bias"], dtype=float)
         gate = np.asarray(sample["gate"], dtype=float)
-        didv = np.asarray(sample["didv"], dtype=float)
+        channel = "current" if method == "current" else "didv"
+        values = np.asarray(sample[channel], dtype=float)
         if bias.shape != self.baseline.bias.shape or not np.allclose(bias, self.baseline.bias, atol=1e-5, rtol=0):
             raise ValueError("sample bias must match the template bias grid")
-        if gate.ndim != 1 or not gate.size or didv.shape != (bias.size, gate.size):
-            raise ValueError("expected didv with shape (n_bias, n_gate)")
-        if not np.isfinite(gate).all() or not np.isfinite(didv).all():
-            raise ValueError("gate and didv must be finite")
+        if gate.ndim != 1 or not gate.size or values.shape != (bias.size, gate.size):
+            raise ValueError(f"expected {channel} with shape (n_bias, n_gate)")
+        if not np.isfinite(gate).all() or not np.isfinite(values).all():
+            raise ValueError(f"gate and {channel} must be finite")
         if limit is not None and limit < 1:
             raise ValueError("limit must be positive")
         if method == "baseline":
             candidates = [
                 self._candidate(name, score, Calibration())
-                for name, score in self.baseline.scores(didv, gate).items()
+                for name, score in self.baseline.scores(values, gate).items()
             ]
         elif method == "affine":
-            candidates = self._affine(prep(didv, self.baseline.bias), gate)
+            candidates = self._affine(prep(values, self.baseline.bias), gate)
         else:
             from .physical import EXPERIMENTS, PhysicalSearch
 

@@ -8,13 +8,15 @@ import unittest
 
 import numpy as np
 
+from scripts.download_data import DATA
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 @unittest.skipUnless(os.getenv("RUN_GPU_PUBLISHED") == "1", "requires CUDA and the local data snapshot")
 class PublishedCascadeTest(unittest.TestCase):
     def test_lmf_sweep(self):
-        data = Path(os.getenv("CASCADE_HUNTERS_DATA", ROOT / "data/cascade-hunters"))
+        data = Path(os.getenv("CASCADE_HUNTERS_DATA", DATA))
         source = data / "theory/ipt/th1.06_xi10_eps6.npz"
         with tempfile.TemporaryDirectory() as tmp, np.load(source) as ref:
             params = Path(tmp) / "parameters.json"

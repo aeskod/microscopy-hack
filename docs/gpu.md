@@ -112,7 +112,7 @@ IPT_NPROC=12 IPT_TERMS=lmf python scripts/benchmark_gpu.py --nu 0.2 --repeat 5 -
 IPT_NPROC=12 IPT_TERMS='' python scripts/benchmark_gpu.py --nu 0.2 --repeat 5 --order grouped --min-speedup 40
 ```
 
-Тест `RUN_GPU_PUBLISHED` использует файл `theory/ipt/th1.06_xi10_eps6.npz` из `CASCADE_HUNTERS_DATA` или `data/cascade-hunters`. Он повторяет первые три точки карты и сравнивает спектры, собственную энергию, заполнение и химический потенциал.
+Тест `RUN_GPU_PUBLISHED` использует файл `theory/ipt/th1.06_xi10_eps6.npz` из `CASCADE_HUNTERS_DATA` или `data/cascade-hunters-1f0c22f`. Он повторяет первые три точки карты и сравнивает спектры, собственную энергию, заполнение и химический потенциал.
 
 ### Параллельная серия против последовательной на RTX 4080 Laptop
 
@@ -208,7 +208,7 @@ import os
 from pathlib import Path
 import numpy as np
 
-data = Path(os.getenv("CASCADE_HUNTERS_DATA", "data/cascade-hunters"))
+data = Path(os.getenv("CASCADE_HUNTERS_DATA", "data/cascade-hunters-1f0c22f"))
 with np.load(data / "theory/ipt/th1.06_xi10_eps6.npz") as src:
     Path("outputs/th1.06_xi10_eps6.json").write_text(str(src["params_json"]))
 PYTHON

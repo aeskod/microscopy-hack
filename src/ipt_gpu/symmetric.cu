@@ -96,10 +96,8 @@ extern "C" __global__ void observables(PARAMETERS) {
     evaluate<true>(k,nk,w,fdw,nw,st,sig,out);
 }
 
-// Same secant recurrence and stopping order as dmft_ipt.find_mu.
-// A completed search skips all remaining nodes of the captured graph.
-extern "C" __global__ void advance(State* s,const double* partial,int n,double tail,int step) {
-    if(s->done) return;
+// One 256-thread block. Only lane zero uses the result.
+DEV double sum_filling(const double* partial,int n) {
     int tid=threadIdx.x;
     double value=0;
     for(int i=tid;i<n;i+=blockDim.x) value+=partial[i];
@@ -107,28 +105,34 @@ extern "C" __global__ void advance(State* s,const double* partial,int n,double t
     value=sum32(value);
     if(tid%32==0) tmp[tid/32]=value;
     __syncthreads();
-    if(tid<32){
-        value=sum32(tid<8 ? tmp[tid] : 0.);
-        if(tid==0){
-            // Resident graphs may resume the search on their next launch.
-            if(step<0) step=int(s->trials++);
-            double nu=8.*(value+2.*tail)-12.;
-            s->nu=nu;
-            if((step!=1 && fabs(nu-s->target)<s->tol) || step==31) {
-                s->done=1.;
-                return;
-            }
-            double d=nu-s->prev_nu;
-            double probe=2.;
-#ifdef LOCAL_SECANT
-            // A large first probe may skip a nearby crossing on a fine grid.
-            if(fabs(nu-s->target)<.04) probe=.025;
-#endif
-            double delta=step==0 ? (nu<s->target ? probe : -probe) :
-                (fabs(d)>1.e-9 ? (s->target-nu)*(s->mu-s->prev_mu)/d : 1.);
-            s->prev_mu=s->mu;
-            s->prev_nu=nu;
-            s->mu+=fmax(-30.,fmin(30.,delta));
+    if(tid<32) value=sum32(tid<8 ? tmp[tid] : 0.);
+    return value;
+}
+
+// Same secant recurrence and stopping order as dmft_ipt.find_mu.
+// A completed search skips all remaining nodes of the captured graph.
+extern "C" __global__ void advance(State* s,const double* partial,int n,double tail,int step) {
+    if(s->done) return;
+    double value=sum_filling(partial,n);
+    if(threadIdx.x==0){
+        // Resident graphs may resume the search on their next launch.
+        if(step<0) step=int(s->trials++);
+        double nu=8.*(value+2.*tail)-12.;
+        s->nu=nu;
+        if((step!=1 && fabs(nu-s->target)<s->tol) || step==31) {
+            s->done=1.;
+            return;
         }
+        double d=nu-s->prev_nu;
+        double probe=2.;
+#ifdef LOCAL_SECANT
+        // A large first probe may skip a nearby crossing on a fine grid.
+        if(fabs(nu-s->target)<.04) probe=.025;
+#endif
+        double delta=step==0 ? (nu<s->target ? probe : -probe) :
+            (fabs(d)>1.e-9 ? (s->target-nu)*(s->mu-s->prev_mu)/d : 1.);
+        s->prev_mu=s->mu;
+        s->prev_nu=nu;
+        s->mu+=fmax(-30.,fmin(30.,delta));
     }
 }

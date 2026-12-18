@@ -18,6 +18,12 @@ from types import SimpleNamespace
 
 import numpy as np
 
+if __package__:
+    from .download_data import DATA
+else:
+    from download_data import DATA
+
+
 ROOT = Path(__file__).resolve().parents[1]
 CONTROL = "th1.06_xi10_eps6"
 PILOT = [CONTROL, "th1.00_w0.7_xi10_eps10", "th1.10_xi10_eps4", "th1.04_w0.9_xi10_eps4",
@@ -258,7 +264,7 @@ def run_model(path, output, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input",type=Path,default=Path(os.environ.get("CASCADE_HUNTERS_DATA", ROOT/"data/cascade-hunters"))/"theory/ipt")
+    parser.add_argument("--input",type=Path,default=Path(os.environ.get("CASCADE_HUNTERS_DATA", DATA))/"theory/ipt")
     parser.add_argument("--out",type=Path,required=True)
     parser.add_argument("--stage",choices=["control","pilot","all"],default="control")
     parser.add_argument("--model", help=argparse.SUPPRESS)

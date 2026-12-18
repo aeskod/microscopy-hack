@@ -9,8 +9,10 @@ import os
 import statistics
 
 if __package__:
+    from .download_data import DATA
     from .gpu_validate_grid import ROOT, MODES, PAIRS, load_map
 else:
+    from download_data import DATA
     from gpu_validate_grid import ROOT, MODES, PAIRS, load_map
 
 POINT_LIMIT = .05
@@ -176,7 +178,7 @@ def generate(directory, destination, partial=False):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input",type=Path,default=Path(os.getenv("CASCADE_HUNTERS_DATA",ROOT/"data/cascade-hunters"))/"theory/ipt")
+    parser.add_argument("--input",type=Path,default=Path(os.getenv("CASCADE_HUNTERS_DATA",DATA))/"theory/ipt")
     parser.add_argument("--out",type=Path,default=ROOT/"outputs/gpu_validation")
     parser.add_argument("--partial",action="store_true")
     args=parser.parse_args()

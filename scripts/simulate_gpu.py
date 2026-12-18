@@ -36,6 +36,8 @@ def parse_args():
                        help="retry unconverged points from the other side after the sweep")
     for mode in (point, sweep):
         backend = mode.add_mutually_exclusive_group()
+        backend.add_argument("--guarded", action="store_true",
+                             help="FP64 local filling bracket, strict tolerance and per-point RNG")
         if mode is sweep:
             backend.add_argument("--parallel", action="store_true", help="solve independent --seed-dir points on concurrent CUDA streams")
         backend.add_argument("--adaptive", choices=("cpu", "cuda"),
@@ -60,6 +62,8 @@ def parse_args():
         a.maxit = 200 if a.adaptive else (60 if a.mode == "point" else 80)
     if a.mode == "sweep" and a.maxit_try is None:
         a.maxit_try = a.maxit if a.adaptive else 100
+    if a.guarded and (a.maxit > 1024 or (a.mode == "sweep" and a.eta_s)):
+        parser.error("--guarded requires eta_s=0 and at most 1024 iterations")
     if any(isinstance(x, float) and not np.isfinite(x) for x in vars(a).values()):
         parser.error("expected finite numbers")
     if min(a.T, a.dw, a.wmax, a.sample_len, a.maxit) <= 0 or round(a.wmax/a.dw) < 1:
@@ -280,6 +284,9 @@ def select_solver(a):
         from ipt_adaptive import solve
         from ipt_gpu import GpuLattice
         solver, precision = partial(solve, lattice=GpuLattice), "adaptive FP64 (host iteration)"
+    elif a.guarded:
+        solver = partial(solve_resident, guarded=True)
+        precision = "guarded FP64"
     if a.mode == "sweep" and a.parallel:
         solver, precision = solve_accelerated, "parallel Anderson FP32/FP64"
     if a.accelerated:

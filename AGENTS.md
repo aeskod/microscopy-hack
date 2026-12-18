@@ -20,7 +20,7 @@
 
 ```sh
 export PYTHONPATH="$PWD/src"
-export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters"
+export CASCADE_HUNTERS_DATA="$PWD/data/cascade-hunters-1f0c22f"
 uv run --locked python -m unittest discover -s tests -v
 ```
 

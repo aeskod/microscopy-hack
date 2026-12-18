@@ -10,6 +10,7 @@ import cascade_hunters as ch
 import numpy as np
 from cascade_hunters._pseudo_set import LEVELS, PROFILES, params_for
 from cascade_hunters._pseudoexp import Grid, make_pseudo
+from cascade_hunters.io import data_dir
 from cascade_hunters.score import score as official_score
 from scipy.stats import rankdata
 
@@ -27,21 +28,29 @@ class Case:
     nuisance: dict | None = None
 
 
-def dev_cases() -> Iterator[Case]:
+def dev_cases(*, channels=("didv", "current")) -> Iterator[Case]:
     """Load exactly the public dev maps and the corresponding official labels."""
+    if not channels or not set(channels) <= {"didv", "current"}:
+        raise ValueError("Expected didv and/or current")
     answers = ch.dev_answers()
     ids = ch.pseudo_ids("dev")
     if set(ids) != answers.keys():
         raise ValueError("Official dev sample IDs and answer IDs differ")
     for pid in ids:
-        measured = ch.load_pseudo(pid, "dev")
-        yield Case(pid, {key: measured[key] for key in MEASUREMENTS}, answers[pid])
+        # load_pseudo always opens both channels, even for a single-channel run.
+        folder = data_dir() / "pseudo" / "dev" / pid
+        measured = {key: np.load(folder / f"{key}.npy", allow_pickle=False).astype(float)
+                    for key in ("bias", "gate", *channels)}
+        yield Case(pid, measured, answers[pid])
 
 
-def synthetic_cases(baseline, *, seed=REPLAY_SEED, repeats=REPLAY_REPEATS) -> Iterator[Case]:
+def synthetic_cases(baseline, *, seed=REPLAY_SEED, repeats=REPLAY_REPEATS,
+                    current_noise=None) -> Iterator[Case]:
     """Replay the original sample order, or draw new maps with an independent seed."""
     if repeats < 1:
         raise ValueError("repeats must be positive")
+    if current_noise is not None and (not isfinite(current_noise) or current_noise < 0):
+        raise ValueError("current_noise must be finite and non-negative")
     rng = np.random.default_rng(seed)
     names = list(baseline.cand)
     labels = {row["name"]: {key: row[key] for key in PARAMETERS} for row in baseline.index}
@@ -52,6 +61,9 @@ def synthetic_cases(baseline, *, seed=REPLAY_SEED, repeats=REPLAY_REPEATS) -> It
                 name = str(rng.choice(names))
                 realization = np.random.default_rng(rng.integers(2**31))
                 nuisance = params_for(families, scale, realization, jitter=(0.7, 1.3))
+                if current_noise is not None:
+                    # make_pseudo draws the same noise variates even when sigma is zero.
+                    nuisance["current_noise"] = current_noise
                 measured = make_pseudo(ch.load_theory(name), nuisance, Grid.like("wong2020-low"),
                                        realization, max_nu_gap=0.151)
                 sample = {key: measured[key].astype(np.float32).astype(np.float64)
